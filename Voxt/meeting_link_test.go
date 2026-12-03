@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sgl-project/sglang-omni/Voxt/internal/helper/proto"
+	"github.com/sgl-project/sglang-omni/Voxt/internal/i18n"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/meeting"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/session"
 )
@@ -80,5 +81,23 @@ func TestMeetingStartCaptureFailureNotice(t *testing.T) {
 				t.Fatalf("start notices = %q, want %q", a.toasts, tc.want)
 			}
 		})
+	}
+}
+
+func TestMeetingLanguageFollowsTheApp(t *testing.T) {
+	a, _, _ := newTestApp(t)
+	previousLocale := i18n.Locale()
+	t.Cleanup(func() { i18n.SetLocale(previousLocale) })
+	for _, tc := range []struct{ main, locale, want string }{
+		{"", "en", "English"},
+		{"", "zh-Hans", "中文"},
+		{"ja", "en", "Japanese · 日本語"},
+		{"en", "zh-Hans", "英语 · English"},
+	} {
+		i18n.SetLocale(tc.locale)
+		a.prefs.General.MainLanguage = tc.main
+		if got := a.meetingLanguage(); got != tc.want {
+			t.Errorf("main %q, app %s: meeting language %q, want %q", tc.main, tc.locale, got, tc.want)
+		}
 	}
 }

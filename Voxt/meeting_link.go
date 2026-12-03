@@ -64,10 +64,8 @@ func (a *app) openMeetings() {
 			chat, _, err := a.local.LLM(ctx, id)
 			return chat, err
 		},
-		LLMIsLocal: a.languageModelIsLocal,
-		MainLanguage: func() string {
-			return uitext.LangLabel(a.prefs.General.MainLanguage)
-		},
+		LLMIsLocal:      a.languageModelIsLocal,
+		MainLanguage:    a.meetingLanguage,
 		Context:         a.meetingTranscriptContext,
 		SystemCaptureOK: a.systemCaptureOK,
 		Warn: func(msg string) {
@@ -112,6 +110,11 @@ func (a *app) languageModelIsLocal(id string) bool {
 	}
 	u, err := url.Parse(preset.BaseURL)
 	return err == nil && core.IsLoopback(u.Hostname())
+}
+
+// meetingLanguage is the main language, or the app's under "Same as the app".
+func (a *app) meetingLanguage() string {
+	return uitext.LangLabel(session.MainLanguage(a.prefs, i18n.Locale()))
 }
 
 func (a *app) meetingActive() bool {
