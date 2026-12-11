@@ -42,8 +42,16 @@ helper/
     Permissions.swift             Microphone, Accessibility, Speech Recognition, Screen Recording, System Audio Recording
     Output.swift                  Core Audio's output devices, their listeners, undoing on exit and sleep
   Tests/VoxtNewHelperKitTests/  FixtureTests (helper/Fixtures), the recognizer, the framer, the file input, ManualAccessibility, OutputMute
-  Fixtures/                  golden transcripts, shared with Go; audio/ for the file input's tests
-  Support/                   Info.plist (linked into the binary), helper.entitlements
+  Sources/VoxtNewANEKit/    voxtnew-ane's pure logic:
+    LogMel.swift                  Cohere Transcribe 2's input features (transformers' feature extractor)
+    ANEWire.swift                 its input frames and output events
+    SpeechTrack.swift             a stream's audio, the speech gate, where to cut a long sentence
+    LiveStream.swift              a stream's partials, pieces and final; the streams sharing one model
+    ANEText.swift                 SentencePiece tokens to text; joining sentences
+  Sources/VoxtNewANE/       voxtnew-ane: main.swift (serve, file), CohereModel.swift (Core ML)
+  Tests/VoxtNewANEKitTests/ the features against transformers', the streams with a fake model, the wire
+  Fixtures/                  golden transcripts, shared with Go; audio/ for the file input's tests; ane/ for LogMel's
+  Support/                   Info.plist and ane-Info.plist (linked into the binaries), helper.entitlements
 ```
 
 ## Build and test
@@ -53,12 +61,27 @@ On a Mac with Xcode (from Linux through `scripts/mac.sh`):
 ```sh
 scripts/build-helper.sh                  # release build, signed, into resources/darwin-arm64/helper/
 scripts/build-helper.sh --out DIR        # elsewhere: a helper outside the app (VOXTNEW_HELPER)
-cd helper && swift test                  # the Kit: fixtures, recognizer, framer
+cd helper && swift test                  # the Kits: fixtures, recognizer, framer; voxtnew-ane's features and streams
 ```
 
-`go tool mygo build` ships `resources/darwin-arm64/helper/voxtnew-helper` as `Voxt.app/Contents/Resources/helper/voxtnew-helper`, signed with `Support/helper.entitlements` (mygo.json `macos.helperEntitlements`: the microphone under the hardened runtime). The version in `Support/Info.plist` follows mygo.json's (the build script checks).
+`go tool mygo build` ships `resources/darwin-arm64/helper/voxtnew-helper` as `Voxt.app/Contents/Resources/helper/voxtnew-helper` (and `voxtnew-ane` beside it, with no entitlements), signed with `Support/helper.entitlements` (mygo.json `macos.helperEntitlements`: the microphone under the hardened runtime). The version in `Support/Info.plist` follows mygo.json's (the build script checks).
 
 Without Xcode, the fake helper stands in (it records a tone): `go build -o /tmp/fakehelper ./internal/helper/helpertest/cmd/fakehelper`, then `VOXTNEW_HELPER=/tmp/fakehelper`.
+
+## voxtnew-ane
+
+A second process for meetings' live speech on the Neural Engine: Cohere Transcribe 2, exported to Core ML (github.com/ultragtx/cohere-transcribe-coreml-ane), from a folder of compiled models (`encoder_*.mlmodelc`, `decoder_q16_c128_f150.mlmodelc`, `decoder_q1_c128_f150.mlmodelc`, `vocab.json`). It is separate from the helper so that a model load (a minute the first time, while macOS compiles the models for this Mac's Neural Engine) or a crash never holds up capture or hotkeys.
+
+- **Streams.** Each stream's open sentence is recognised again once a second of audio, verifying the last refresh's tokens instead of decoding them again (`partial`). The sentence is final at a 0.5 s pause, and a sentence longer than 10 s is cut at a pause in its second half (`piece`, with its start and end). Several streams (a meeting's microphone and system tracks) share the model, the one furthest behind first.
+- **Speech gate.** It follows the track's own level, so a quiet system track is not taken for silence; silence costs nothing.
+- **Wire.** Frames in, JSON lines out, both in `ANEWire.swift`. Input is read from the start, so the app need not wait for `ready`.
+
+```sh
+helper/.build/release/voxtnew-ane serve <models>                  # the live streams, over stdin/stdout
+helper/.build/release/voxtnew-ane file <models> <manifest.jsonl>  # offline: {"id","wav","lang"} lines in, {"id","text"} out
+```
+
+On an M1 Max, the 2B model's live recognition of two streams at once kept the Neural Engine busy about 44% of the time, a refresh taking about 200 ms. Each sentence was final about a second after it ended.
 
 ## Recording a file instead of the microphone (tests only)
 
