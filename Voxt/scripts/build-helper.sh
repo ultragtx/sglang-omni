@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds voxtnew-helper (helper/, Swift, release, arm64) on a Mac and
-# stages it where mygo ships it: resources/darwin-arm64/helper/ becomes
+# Builds voxtnew-helper and voxtnew-ane, meetings' speech on the Neural
+# Engine (helper/, Swift, release, arm64) on a Mac and
+# stages them where mygo ships them: resources/darwin-arm64/helper/ becomes
 # Voxt.app/Contents/Resources/helper/ (go tool mygo build, mygo dev).
 #
 #   scripts/build-helper.sh              # stage it for the app
@@ -46,9 +47,10 @@ log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 # Where the product goes depends on SwiftPM's build system: ask it.
 binary="$(swift build -c release --arch arm64 ${swift_sandbox_flag} --show-bin-path)/voxtnew-helper"
-# Linked again each time: Support/Info.plist goes in at link time
-# (Package.swift), and swift build does not see it change.
-rm -f "$binary"
+ane="$(dirname "$binary")/voxtnew-ane"
+# Linked again each time: Support/Info.plist and ane-Info.plist go in at
+# link time (Package.swift), and swift build does not see them change.
+rm -f "$binary" "$ane"
 if ! swift build -c release --arch arm64 ${swift_sandbox_flag} ${SWIFT_BUILD_JOBS:+-j "$SWIFT_BUILD_JOBS"} >"$log" 2>&1; then
   grep -E "error:" "$log" | sort -u | head -40 >&2 || cat "$log" >&2
   echo "swift build failed" >&2
@@ -64,3 +66,8 @@ mkdir -p "$OUT"
 cp -f "$binary" "$OUT/voxtnew-helper"
 codesign --force --sign "$IDENTITY" --entitlements Support/helper.entitlements --options runtime "$OUT/voxtnew-helper"
 echo "built $OUT/voxtnew-helper ($helper_version, signed ${IDENTITY/#-/ad hoc})"
+# voxtnew-ane needs no entitlement. macOS keeps its Neural Engine compilations
+# per signed binary: a new build compiles the models again on first use.
+cp -f "$ane" "$OUT/voxtnew-ane"
+codesign --force --sign "$IDENTITY" --options runtime "$OUT/voxtnew-ane"
+echo "built $OUT/voxtnew-ane (signed ${IDENTITY/#-/ad hoc})"

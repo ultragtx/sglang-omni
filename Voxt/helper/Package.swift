@@ -14,16 +14,22 @@ import PackageDescription
 // (scripts/build-helper.sh). VoxtNewHelperKit holds the pure logic (the
 // wire types, the hotkey recognizer, PCM framing, the app list), so
 // `swift test` covers it without permissions, against helper/Fixtures.
+//
+// voxtnew-ane: a second process, for meetings' live speech on the Neural
+// Engine (Core ML); VoxtNewANEKit holds its pure logic (features, wire,
+// speech gate, the live streams).
 
 /// The helper's own Info.plist, linked into the binary: it names the
 /// helper (and its version) when it runs outside VoxtNew.app.
 let infoPlist = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Support/Info.plist").path
+let aneInfoPlist = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Support/ane-Info.plist").path
 
 let package = Package(
     name: "VoxtNewHelper",
     platforms: [.macOS(.v15)],
     products: [
         .executable(name: "voxtnew-helper", targets: ["VoxtNewHelper"]),
+        .executable(name: "voxtnew-ane", targets: ["VoxtNewANE"]),
     ],
     targets: [
         .target(
@@ -35,6 +41,21 @@ let package = Package(
             dependencies: ["VoxtNewHelperKit"],
             path: "Sources/VoxtNewHelper",
             linkerSettings: [.unsafeFlags(["-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist", "-Xlinker", infoPlist])]
+        ),
+        .target(
+            name: "VoxtNewANEKit",
+            path: "Sources/VoxtNewANEKit"
+        ),
+        .executableTarget(
+            name: "VoxtNewANE",
+            dependencies: ["VoxtNewANEKit"],
+            path: "Sources/VoxtNewANE",
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist", "-Xlinker", aneInfoPlist])]
+        ),
+        .testTarget(
+            name: "VoxtNewANEKitTests",
+            dependencies: ["VoxtNewANEKit"],
+            path: "Tests/VoxtNewANEKitTests"
         ),
         .testTarget(
             name: "VoxtNewHelperKitTests",

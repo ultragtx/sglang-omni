@@ -1,0 +1,96 @@
+import Foundation
+
+/// A stream's audio so far and which of its 20 ms frames are speech. The gate
+/// follows the recording's level: a frame is speech above three times the noise
+/// floor (which falls at once and rises at most twofold in 5 s), so a quiet
+/// system track is not taken for silence. Audio before the open sentence is
+/// dropped (drop(before:)); times stay those of the whole stream.
+public struct SpeechTrack: Sendable {
+    public static let sampleRate = 16000
+    public static let frame = 320
+    static let minLevel: Float = 3e-4
+
+    /// The audio and its frames from frame `dropped` of the stream on.
+    private var pcm: [Float] = []
+    private var speech: [Bool] = []
+    private var rms: [Float] = []
+    private var dropped = 0
+    private var floor: Float = 1
+
+    public init() {}
+
+    public var seconds: Double { seconds(ofFrames: dropped) + Double(pcm.count) / Double(Self.sampleRate) }
+
+    /// Forgets the whole frames before sec.
+    public mutating func drop(before sec: Double) {
+        let n = min(speech.count, index(sec) - dropped)
+        guard n > 0 else { return }
+        pcm.removeFirst(n * Self.frame)
+        speech.removeFirst(n)
+        rms.removeFirst(n)
+        dropped += n
+    }
+
+    public mutating func append(pcm16 data: Data) {
+        data.withUnsafeBytes { raw in
+            for s in raw.bindMemory(to: Int16.self) { pcm.append(Float(Int16(littleEndian: s)) / 32768) }
+        }
+        flag()
+    }
+
+    public mutating func append(_ samples: [Float]) {
+        pcm += samples
+        flag()
+    }
+
+    private mutating func flag() {
+        while (speech.count + 1) * Self.frame <= pcm.count {
+            let o = speech.count * Self.frame
+            var s: Float = 0
+            for j in 0..<Self.frame { s += pcm[o + j] * pcm[o + j] }
+            let r = (s / Float(Self.frame)).squareRoot()
+            floor = r < floor ? r : min(1, floor * 1.00278)
+            rms.append(r)
+            speech.append(r > max(Self.minLevel, 3 * floor))
+        }
+    }
+
+    /// The frame at sec of the stream.
+    func index(_ sec: Double) -> Int { Int(sec * Double(Self.sampleRate)) / Self.frame }
+    func seconds(ofFrames n: Int) -> Double { Double(n * Self.frame) / Double(Self.sampleRate) }
+
+    public func samples(_ from: Double, _ to: Double) -> [Float] {
+        let base = dropped * Self.frame
+        let a = max(0, min(pcm.count, Int(from * Double(Self.sampleRate)) - base))
+        let b = max(a, min(pcm.count, Int(to * Double(Self.sampleRate)) - base))
+        return Array(pcm[a..<b])
+    }
+
+    public func hasSpeech(_ from: Double, _ to: Double) -> Bool {
+        let lo = max(0, index(from) - dropped), hi = min(speech.count, index(to) - dropped)
+        return lo < hi && speech[lo..<hi].contains(true)
+    }
+
+    /// The silence at the end of [from, to).
+    public func trailingSilence(_ from: Double, _ to: Double) -> Double {
+        var i = min(speech.count, index(to) - dropped) - 1, n = 0
+        while i >= max(0, index(from) - dropped) && !speech[i] { n += 1; i -= 1 }
+        return seconds(ofFrames: n)
+    }
+
+    /// The middle of the longest pause of at least minPause in [from, to), else its quietest frame.
+    public func cut(_ from: Double, _ to: Double, minPause: Double) -> Double {
+        let lo = max(0, index(from) - dropped), hi = min(speech.count, index(to) - dropped)
+        guard lo < hi else { return to }
+        var best = -1, bestLen = 0, run = 0
+        for i in lo..<hi {
+            if speech[i] { run = 0; continue }
+            run += 1
+            if run > bestLen { bestLen = run; best = i - run / 2 }
+        }
+        if best >= 0 && seconds(ofFrames: bestLen) >= minPause { return seconds(ofFrames: dropped + best) }
+        var q = lo
+        for i in lo..<hi where rms[i] < rms[q] { q = i }
+        return seconds(ofFrames: dropped + q)
+    }
+}
