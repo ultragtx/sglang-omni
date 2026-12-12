@@ -34,6 +34,10 @@ type TrackASR struct {
 	// (asr.PieceCutter, with the Speech pieces rows); the final pass cuts
 	// each track the same way. Zero: the model has none, PlanChunks.
 	Pieces asr.Pieces
+	// SentencePieces: the stream ends each sentence with a piece and its
+	// partials recognise the open sentence again, earlier words included
+	// (the Neural Engine's): live captions follow its pieces (Live.PieceCommits).
+	SentencePieces bool
 }
 
 type trackTranscriber struct {
@@ -96,13 +100,14 @@ func (m *Manager) newTrackTranscriber(ctx context.Context, src Source, job strin
 			return nil, fmt.Errorf("meeting: stream ASR missing for %s", src)
 		}
 		live := &Live{
-			Clock:    m.cfg.Now,
-			Streamer: ta.Streamer,
-			Req:      ta.StreamReq,
-			Source:   src,
-			Speech:   NewSpeech(asr.SampleRate, vadStream),
-			OnCommit: tr.emit,
-			OnPiece:  tr.piece,
+			Clock:        m.cfg.Now,
+			Streamer:     ta.Streamer,
+			Req:          ta.StreamReq,
+			Source:       src,
+			Speech:       NewSpeech(asr.SampleRate, vadStream),
+			OnCommit:     tr.emit,
+			OnPiece:      tr.piece,
+			PieceCommits: ta.SentencePieces,
 		}
 		if err := live.Open(ctx); err != nil {
 			tr.closeVADStream()

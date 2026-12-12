@@ -95,7 +95,7 @@ func TestMeetingOnTheNeuralEngine(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if ta.Streamer != e || ta.File != e || !ta.Caps.Stream || ta.Pieces.Max <= 0 {
+		if ta.Streamer != e || ta.File != e || !ta.Caps.Stream || ta.Pieces.Max <= 0 || !ta.SentencePieces {
 			t.Errorf("%s: %+v, want the engine live and final, in pieces", src, ta)
 		}
 		if ta.Lang != "zh-Hans" || ta.StreamReq.Lang != "zh-Hans" || ta.Script != "zh-Hans" {

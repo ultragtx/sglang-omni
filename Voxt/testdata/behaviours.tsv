@@ -200,3 +200,4 @@ Power-saving meetings on the Neural Engine	L	TestMeetingANESetup	none
 Power-saving meetings on the Neural Engine	L	TestPowerSavingRow	none
 Power-saving meetings on the Neural Engine	L	TestMeetingDetailOffersQwen	none
 Power-saving meetings on the Neural Engine	M	TestEvalANE	The download, Core ML's first compile and a real meeting's captions are checked by hand on a Mac
+Power-saving meetings on the Neural Engine	L	TestLiveCaptionsFollowSentencePieces	none
