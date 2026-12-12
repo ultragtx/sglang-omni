@@ -77,7 +77,7 @@ A second process for meetings' live speech on the Neural Engine: Cohere Transcri
 - **Wire.** Frames in, JSON lines out, both in `ANEWire.swift`. Input is read from the start, so the app need not wait for `ready`.
 
 ```sh
-helper/.build/release/voxtnew-ane serve <models> [compiled]       # the live streams, over stdin/stdout; a download's .mlpackage models compile once into compiled
+helper/.build/release/voxtnew-ane serve <models>                  # the live streams, over stdin/stdout
 helper/.build/release/voxtnew-ane file <models> <manifest.jsonl>  # offline: {"id","wav","lang"} lines in, {"id","text"} out
 ```
 

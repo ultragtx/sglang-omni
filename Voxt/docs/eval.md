@@ -123,25 +123,29 @@ Terms written exactly, of the 10 in the `dict` clips:
 
 ### Meetings on the Neural Engine (12-12, `TestEvalANE`)
 
-Cohere Transcribe 2 (2B, int8 Core ML) in `voxtnew-ane`, M1 Max, macOS 27.2. The model takes no prompt, so no dictionary terms; the Qwen3-ASR numbers above had the dictionary as a context bias.
+Cohere Transcribe 2 (Nano and 2B, int8 Core ML) in `voxtnew-ane`, M1 Max, macOS 27.2. The model takes no prompt, so no dictionary terms; the Qwen3-ASR numbers above had the dictionary as a context bias. Nano is Power-saving meetings' recommended model.
 
 A meeting: the two long clips at once, one per track, sent in real time through `meeting.Live`:
 
-| track | audio | error rate | pieces | piece after its audio, median / max | Finish to the last piece | Neural Engine duty |
-|---|---|---|---|---|---|---|
-| long-zh | 95 s | 7.1% | 14 | 1.06 s / 3.96 s | 250 ms | 22.8% |
-| long-all | 104 s | 8.4% | 16 | 1.1 s / 5.02 s | 160 ms | 18.7% |
+| model | track | audio | error rate | pieces | piece after its audio, median / max | Finish to the last piece | Neural Engine duty |
+|---|---|---|---|---|---|---|---|
+| Nano | long-zh | 95 s | 7.9% | 14 | 1.14 s / 4.92 s | 80 ms | 10.3% |
+| Nano | long-all | 104 s | 5.5% | 15 | 1.04 s / 4.72 s | 110 ms | 13.0% |
+| 2B | long-zh | 95 s | 7.1% | 14 | 1.06 s / 3.96 s | 250 ms | 22.8% |
+| 2B | long-all | 104 s | 8.4% | 16 | 1.1 s / 5.02 s | 160 ms | 18.7% |
 
 The final pass's file mode:
 
-| set | zh-filler | zh-plain | en | mix | dict | dict2 | long | all |
-|---|---|---|---|---|---|---|---|---|
-| error rate | 3.4% | 0.0% | 0.0% | 11.4% | 13.6% | 17.5% | 7.1% | 7.9% |
-| time per clip, median | 332 ms | 298 ms | 262 ms | 349 ms | 274 ms | 262 ms | 4.05 s | |
+| model | | zh-filler | zh-plain | en | mix | dict | dict2 | long | all |
+|---|---|---|---|---|---|---|---|---|---|
+| Nano | error rate | 4.2% | 0.0% | 1.4% | 11.4% | 15.3% | 13.2% | 7.3% | 7.8% |
+| Nano | time per clip, median | 173 ms | 202 ms | 113 ms | 202 ms | 147 ms | 118 ms | 2.03 s | |
+| 2B | error rate | 3.4% | 0.0% | 0.0% | 11.4% | 13.6% | 17.5% | 7.1% | 7.9% |
+| 2B | time per clip, median | 332 ms | 298 ms | 262 ms | 349 ms | 274 ms | 262 ms | 4.05 s | |
 
 - **Most errors are the dictionary's terms**: VoxtNew as "Vox2New" or "Voxnew", SGLang as "sg浪" or "S.G.Lang", Pixcall as "Pixcore", 陈喆 as 陈哲.
 - **A sentence cut at 10 s can repeat a phrase**: long-all's live text has "下周二呃不对" twice where the cut fell.
-- **The first load after a new build** compiled the models for 75 s; later loads take about a second.
+- **The first load of a model folder** specialises it for the Neural Engine: 75 s for 2B, 29 s for Nano; later loads take about a second.
 
 ## Clean-up with the small language models
 

@@ -30,9 +30,6 @@ const BinName = "voxtnew-ane"
 // Engine runs voxtnew-ane at Bin on the Core ML models in Dir.
 type Engine struct {
 	Bin, Dir string
-	// Compiled is where a download's .mlpackage models are compiled once
-	// (voxtnew-ane's own folder of this app); "": Dir holds them compiled.
-	Compiled string
 	// Idle is how long the process stays up with no stream; 0: until Close.
 	Idle time.Duration
 	// Log receives the process's standard error (a stream's stats as it ends).
@@ -84,7 +81,7 @@ func (e *Engine) running() (*proc, error) {
 	if e.p != nil && e.p.deadErr() == nil {
 		return e.p, nil
 	}
-	p, err := startProc(e.Bin, e.args(), e.Log)
+	p, err := startProc(e.Bin, e.Dir, e.Log)
 	if err != nil {
 		return nil, err
 	}
@@ -174,16 +171,8 @@ type proc struct {
 	dead    error
 }
 
-// args are voxtnew-ane's: serve <Dir> [Compiled].
-func (e *Engine) args() []string {
-	if e.Compiled == "" {
-		return []string{"serve", e.Dir}
-	}
-	return []string{"serve", e.Dir, e.Compiled}
-}
-
-func startProc(bin string, args []string, logf func(string)) (*proc, error) {
-	cmd := exec.Command(bin, args...)
+func startProc(bin, dir string, logf func(string)) (*proc, error) {
+	cmd := exec.Command(bin, "serve", dir)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err

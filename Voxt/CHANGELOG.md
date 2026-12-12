@@ -5,7 +5,7 @@ All notable changes to Voxt. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
-- **Power-saving meetings** (experimental, Settings → Experimental → Power-saving meetings): meetings are recognised on the Neural Engine with Cohere Transcribe 2 (a 2.3 GB download) instead of the speech model on the GPU, live and after the meeting; speaker labels and the dictionary are not used, and Transcribe again with Qwen in a meeting's ••• menu recognises it again with the speech model.
+- **Power-saving meetings** (experimental, Settings → Experimental → Power-saving meetings): meetings are recognised on the Neural Engine with Cohere Transcribe 2 (Nano, a 0.5 GB download, or 2B, 2.3 GB) instead of the speech model on the GPU, live and after the meeting; speaker labels and the dictionary are not used, and Transcribe again with Qwen in a meeting's ••• menu recognises it again with the speech model.
 
 ### Changed
 - **Transcribe with Structure on keeps short and conversational dictations natural** (#5203): the shared Transcribe Structure rules (`internal/compose/templates/{en,zh-Hans}/structure.txt`, used on macOS and iOS) now keep short 1–3 sentence thoughts as a single paragraph, break longer dictations into paragraphs at topic shifts instead of over-formatting conversational transitions ("first… second… also…") into bullet lists, and reserve lists for explicit enumerations or action items. On iOS, fresh installs also enable Structure by default and infer Simplified Chinese prompt rules automatically when the recognised text is Chinese.
@@ -13,7 +13,7 @@ All notable changes to Voxt. The format follows [Keep a Changelog](https://keepa
 ### 中文
 
 #### 新增
-- **省电会议模式**（实验功能，设置 → 实验功能 → 省电会议模式）：会议改在神经网络引擎上用 Cohere Transcribe 2 识别（需下载 2.3 GB），不再在 GPU 上跑语音识别模型，开会时和会后都是；不区分说话人、不用词典，会议 ••• 菜单里的“用 Qwen 重新识别”可以用语音识别模型再识别一遍。
+- **省电会议模式**（实验功能，设置 → 实验功能 → 省电会议模式）：会议改在神经网络引擎上用 Cohere Transcribe 2 识别（Nano 需下载 0.5 GB，2B 需 2.3 GB），不再在 GPU 上跑语音识别模型，开会时和会后都是；不区分说话人、不用词典，会议 ••• 菜单里的“用 Qwen 重新识别”可以用语音识别模型再识别一遍。
 
 #### 变更
 - **开启“自动整理结构”时，短口述与日常表达保持自然段落**（#5203）：桌面端和 iOS 共用的转录结构化模板（`internal/compose/templates/{en,zh-Hans}/structure.txt`）不再把简短的 1–3 句话强行拆段，也不再把日常口语里的“首先……其次……另外……”硬拆成列表，仅在明确列举多项或待办时使用列表，长口述按话题转换自然分段。iOS 新安装同时默认开启结构整理，并在识别文本为中文时自动选用中文整理模板。

@@ -1,8 +1,7 @@
 // voxtnew-ane: live speech recognition on the Neural Engine for Voxt's meetings,
 // Cohere Transcribe 2 over standard input and output (ANEWire.swift).
 //
-//   voxtnew-ane serve <modelDir> [compiledDir]       the live streams; a download's packages
-//                                                    are compiled once into compiledDir
+//   voxtnew-ane serve <modelDir>                     the live streams
 //   voxtnew-ane file <modelDir> <manifest.jsonl>     offline: lines {"id","wav","lang"},
 //                                                    one {"id","text"} line out for each
 //
@@ -46,8 +45,8 @@ final class Inbox: @unchecked Sendable {
 }
 
 let args = CommandLine.arguments
-guard ((args.count == 3 || args.count == 4) && args[1] == "serve") || (args.count == 4 && args[1] == "file") else {
-    note("usage: voxtnew-ane serve <modelDir> [compiledDir] | voxtnew-ane file <modelDir> <manifest.jsonl>")
+guard (args.count == 3 && args[1] == "serve") || (args.count == 4 && args[1] == "file") else {
+    note("usage: voxtnew-ane serve <modelDir> | voxtnew-ane file <modelDir> <manifest.jsonl>")
     exit(2)
 }
 
@@ -67,8 +66,7 @@ if args[1] == "serve" {
 
 let model: CohereModel
 do {
-    let compiled = args[1] == "serve" && args.count == 4 ? URL(fileURLWithPath: args[3]) : nil
-    model = try CohereModel(dir: URL(fileURLWithPath: args[2]), compiled: compiled)
+    model = try CohereModel(dir: URL(fileURLWithPath: args[2]))
     // The first call loads the models onto the Neural Engine.
     _ = try model.transcribe([Float](repeating: 0, count: SpeechTrack.sampleRate), lang: "en", guess: [], budget: 4)
 } catch {

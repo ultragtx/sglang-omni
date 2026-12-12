@@ -20,7 +20,9 @@ import (
 func aneHelper(t *testing.T, a *app) string {
 	t.Helper()
 	dir := t.TempDir()
+	host := a.host
 	a.host = &helperHost{bin: filepath.Join(dir, "voxtnew-helper")}
+	defer func() { a.host = host }() // the settings' changes talk to the helper
 	bin := filepath.Join(dir, ane.BinName)
 	if err := os.WriteFile(bin, nil, 0o755); err != nil {
 		t.Fatal(err)
@@ -29,16 +31,18 @@ func aneHelper(t *testing.T, a *app) string {
 	return bin
 }
 
-// The switch uses the download once it is installed, compiling it into
-// Voxt's folder; VOXTNEW_ANE_MODEL a folder of compiled models; neither
-// without voxtnew-ane beside the helper.
+// The switch uses the chosen model once it is installed, Nano unless 2B is
+// chosen; VOXTNEW_ANE_MODEL a folder of compiled models; neither without
+// voxtnew-ane beside the helper.
 func TestMeetingANESetup(t *testing.T) {
 	a, _, _ := newTestApp(t)
 	t.Setenv(aneModelEnv, "")
 	a.models, _ = openTestModels(t)
 	a.prefs.Features.Meeting.PowerSaving = true
+	host := a.host
 	a.host = &helperHost{bin: filepath.Join(t.TempDir(), "voxtnew-helper")}
 	a.findMeetingANE()
+	a.host = host
 	if e := a.meetingANE(); e != nil {
 		t.Fatalf("no voxtnew-ane: %+v, want none", e)
 	}
@@ -46,22 +50,26 @@ func TestMeetingANESetup(t *testing.T) {
 	if e := a.meetingANE(); e != nil || a.meetingANEOn() {
 		t.Fatalf("not downloaded: %+v, want none", e)
 	}
-	a.models, _ = openTestModels(t, models.ANECohere)
+	a.models, _ = openTestModels(t, models.ANECohereNano)
 	e := a.meetingANE()
-	wantDir := filepath.Join(a.models.Dir(models.ANECohere), models.ANECohereDir)
-	if e == nil || e.Bin != bin || e.Dir != wantDir || e.Compiled != filepath.Join(a.dataDir(), "ane", "e8ff9736a50a") || e.Idle != aneIdle {
-		t.Fatalf("engine %+v, want %s on %s", e, bin, wantDir)
+	if e == nil || e.Bin != bin || e.Dir != a.models.Dir(models.ANECohereNano) || e.Idle != aneIdle {
+		t.Fatalf("engine %+v, want %s on Nano", e, bin)
 	}
 	if again := a.meetingANE(); again != e || !a.meetingANEOn() {
 		t.Fatal("a second meeting got another engine")
 	}
+	a.setMeetingANEModel(models.ANECohere2B)
+	if e := a.meetingANE(); e != nil || aneModelIndex(a.prefs.Features.Meeting) != 1 {
+		t.Fatalf("2B chosen, not downloaded: %+v, want none", e)
+	}
+	a.setMeetingANEModel("")
 	a.setMeetingPowerSaving(false)
 	if e := a.meetingANE(); e != nil || a.meetingANEOn() {
 		t.Fatalf("switched off: %+v, want none", e)
 	}
 	t.Setenv(aneModelEnv, "/models/cohere")
-	if e := a.meetingANE(); e == nil || e.Dir != "/models/cohere" || e.Compiled != "" {
-		t.Fatalf("environment: %+v, want /models/cohere compiled", e)
+	if e := a.meetingANE(); e == nil || e.Dir != "/models/cohere" {
+		t.Fatalf("environment: %+v, want /models/cohere", e)
 	}
 }
 
@@ -110,41 +118,48 @@ func TestMeetingOnTheNeuralEngine(t *testing.T) {
 	}
 }
 
-// Power-saving meetings' row: Download, its progress and Cancel, then the
-// first load, and Delete once installed.
+// Power-saving meetings' row: nothing under the switch while it is off;
+// on, both models with Download, its progress and Cancel, or Delete, and
+// how the chosen one loads.
 func TestPowerSavingRow(t *testing.T) {
 	tr := i18n.NewTranslator("en")
-	in := settingsExperimentalStateInput{ANEBin: true}
-	in.Features.Meeting = settings.Meeting{PowerSaving: true}
 	row := func(change func(*settingsExperimentalStateInput)) powerSavingViewState {
-		c := in
+		c := settingsExperimentalStateInput{ANEBin: true, ANEStatus: map[string]models.Status{}}
+		c.Features.Meeting = settings.Meeting{PowerSaving: true}
 		change(&c)
 		return buildPowerSavingViewState(tr, c)
 	}
-	if r := row(func(c *settingsExperimentalStateInput) { c.ANEBin = false }); r.Warning == "" || r.CanDownload {
+	if r := row(func(c *settingsExperimentalStateInput) { c.Features.Meeting.PowerSaving = false }); r.On || len(r.Models) > 0 {
+		t.Errorf("off: %+v", r)
+	}
+	if r := row(func(c *settingsExperimentalStateInput) { c.ANEBin = false }); r.Warning == "" || len(r.Models) > 0 {
 		t.Errorf("no voxtnew-ane: %+v", r)
 	}
-	if r := row(func(*settingsExperimentalStateInput) {}); !r.CanDownload || !strings.Contains(r.Status, "GB download") || r.CanDelete {
+	r := row(func(*settingsExperimentalStateInput) {})
+	if len(r.Models) != 2 || r.Models[0].ID != models.ANECohereNano || r.Choice != 0 || r.Choices[0] != "Nano (recommended)" ||
+		!r.Models[0].CanDownload || !strings.Contains(r.Models[0].Size, "download") || !strings.HasPrefix(r.Status, "Download the chosen model") {
 		t.Errorf("not downloaded: %+v", r)
 	}
-	if r := row(func(c *settingsExperimentalStateInput) { c.ANEStatus.Err = errors.New("offline") }); !r.CanDownload || r.Warning == "" {
-		t.Errorf("failed: %+v", r)
-	}
-	if r := row(func(c *settingsExperimentalStateInput) {
-		c.ANEStatus = models.Status{Downloading: true, Done: 1, Total: 4}
-	}); !r.CanCancel || r.Progress != 0.25 || r.CanDownload {
-		t.Errorf("downloading: %+v", r)
+	r = row(func(c *settingsExperimentalStateInput) {
+		c.Features.Meeting.PowerSavingModel = models.ANECohere2B
+		c.ANEStatus[models.ANECohere2B] = models.Status{Downloading: true, Done: 1, Total: 4}
+		c.ANEStatus[models.ANECohereNano] = models.Status{Err: errors.New("offline")}
+	})
+	if r.Choice != 1 || !r.Models[1].CanCancel || r.Models[1].Progress != 0.25 || !r.Models[0].CanDownload || r.Models[0].Error == "" {
+		t.Errorf("2B downloading, Nano failed: %+v", r)
 	}
 	installed := func(w aneWarm) func(*settingsExperimentalStateInput) {
-		return func(c *settingsExperimentalStateInput) { c.ANEStatus.Installed, c.ANEWarm = true, w }
+		return func(c *settingsExperimentalStateInput) {
+			c.ANEStatus[models.ANECohereNano], c.ANEWarm = models.Status{Installed: true}, w
+		}
 	}
-	if r := row(installed(aneWarm{loading: true})); !strings.HasPrefix(r.Status, "Preparing") || !r.CanDelete {
+	if r := row(installed(aneWarm{loading: true})); !strings.HasPrefix(r.Status, "Preparing") || !r.Models[0].CanDelete {
 		t.Errorf("loading: %+v", r)
 	}
 	if r := row(installed(aneWarm{err: "no ANE"})); !strings.Contains(r.Warning, "no ANE") {
 		t.Errorf("load failed: %+v", r)
 	}
-	if r := row(installed(aneWarm{ready: true})); r.Status != "Meetings are recognised on the Neural Engine." || !r.CanDelete {
+	if r := row(installed(aneWarm{ready: true})); r.Status != "Meetings are recognised on the Neural Engine." {
 		t.Errorf("ready: %+v", r)
 	}
 }

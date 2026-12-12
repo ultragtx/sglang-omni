@@ -22,35 +22,21 @@ final class CohereModel: ANEEngine {
     var window: Double { Double(Self.frames) / 100 }
     var info: [String: String] { ["model": "cohere", "layers": "\(layers)", "encoderParts": "\(encoders.last!.chain.count)"] }
 
-    /// Loads dir's models: encoder_<T> windows, or encoder_1200_p<i>of<N>, and the decoders;
-    /// packages (a download) are compiled once into compiled (ModelPath).
-    init(dir: URL, compiled: URL?) throws {
+    /// Loads the compiled models in dir: encoder_<T> windows, or encoder_1200_p<i>of<N>, and the decoders.
+    init(dir: URL) throws {
         let cfg = MLModelConfiguration()
         cfg.computeUnits = .cpuAndNeuralEngine
-        let fm = FileManager.default
-        let names = ModelPath.names(try fm.contentsOfDirectory(atPath: dir.path))
+        let names = try FileManager.default.contentsOfDirectory(atPath: dir.path)
         func load(_ name: String) throws -> MLModel {
-            switch ModelPath.resolve(dir: dir, name: name, compiled: compiled, exists: { fm.fileExists(atPath: $0.path) }) {
-            case .load(let url):
-                return try MLModel(contentsOf: url, configuration: cfg)
-            case .compile(let package, let into):
-                let staging = into.deletingLastPathComponent().appendingPathComponent(".staging")
-                defer { try? fm.removeItem(at: staging) } // clones of the package, compiled
-                let made = try MLModel.compileModel(at: try ModelPath.stage(package, in: staging))
-                try fm.createDirectory(at: into.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try fm.moveItem(at: made, to: into)
-                return try MLModel(contentsOf: into, configuration: cfg)
-            case nil:
-                throw ModelError.missing("\(name) in \(dir.path)")
-            }
+            try MLModel(contentsOf: dir.appendingPathComponent(name + ".mlmodelc"), configuration: cfg)
         }
         if let split = names.first(where: { $0.hasPrefix("encoder_1200_p0of") }),
-           let parts = Int(split.dropFirst("encoder_1200_p0of".count)) {
+           let parts = Int(split.dropFirst("encoder_1200_p0of".count).prefix { $0.isNumber }) {
             encoders = [(1200, try (0..<parts).map { try load("encoder_1200_p\($0)of\(parts)") })]
         } else {
-            encoders = try [400, 800, 1200].filter { names.contains("encoder_\($0)") }.map { ($0, [try load("encoder_\($0)")]) }
+            encoders = try [400, 800, 1200].filter { names.contains("encoder_\($0).mlmodelc") }.map { ($0, [try load("encoder_\($0)")]) }
         }
-        guard !encoders.isEmpty else { throw ModelError.missing("encoder_* in \(dir.path)") }
+        guard !encoders.isEmpty else { throw ModelError.missing("encoder_*.mlmodelc in \(dir.path)") }
         decoderQ = try load("decoder_q16_c128_f150")
         decoder1 = try load("decoder_q1_c128_f150")
         layers = decoderQ.modelDescription.inputDescriptionsByName.keys.filter { $0.hasPrefix("k_cache_") }.count

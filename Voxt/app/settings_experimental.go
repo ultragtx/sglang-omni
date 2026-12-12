@@ -13,6 +13,7 @@ import (
 type settingsExperimentalLocalUI struct {
 	sessionsOn     bool
 	powerSaving    bool
+	aneModel       int
 	sessions       [4]keyRow
 	sessionEditing [4]bool
 }
@@ -63,8 +64,9 @@ func experimentalSettings(c *ui.Context, state settingsExperimentalViewState, ac
 	tuningSettings(c, state.Tuning, actions) // settings_tuning_view.go
 }
 
-// powerSavingSettings: Power-saving meetings' switch, the model's state
-// below it and its Download, Cancel or Delete.
+// powerSavingSettings: Power-saving meetings' switch; while it is on, the
+// model picker, each model's download and Delete, and how the chosen one
+// loads.
 func powerSavingSettings(c *ui.Context, state powerSavingViewState, actions settingsExperimentalActions, local *settingsExperimentalLocalUI) {
 	t := c.Theme()
 	settingRow(c, "ex-power-saving", i18n.T("Power-saving meetings (experimental)"), i18n.T("Meetings are recognised on the Neural Engine with Cohere Transcribe 2 instead of the speech model on the GPU, which uses less power. Speaker labels and the dictionary are not used, and recognition makes more errors on names and terms; Transcribe again with Qwen in a meeting's ••• menu recognises it again with the speech model."), func() {
@@ -72,26 +74,52 @@ func powerSavingSettings(c *ui.Context, state powerSavingViewState, actions sett
 			actions.setMeetingPowerSaving(local.powerSaving)
 		}
 	})
-	ui.Column(c).Gap(px(t, sp1)).Children(func() {
+	if !state.On {
+		if state.Warning != "" {
+			notice(c, "ex-power-saving-warning", noticeWarn, state.Warning, "", nil, nil)
+		}
+		return
+	}
+	ui.Column(c).Gap(px(t, sp2)).Children(func() {
+		if len(state.Choices) > 1 && ui.Segmented(c.Key("ex-ane-model"), &local.aneModel, state.Choices...).Label(i18n.T("Model")).Changed() {
+			actions.setMeetingANEModel(state.Models[local.aneModel].ID)
+		}
+		for _, m := range state.Models {
+			aneModelRow(c, m, actions)
+		}
 		if state.Status != "" {
 			caption(c, state.Status)
-		}
-		if state.CanCancel {
-			ui.Progress(c, state.Progress)
 		}
 		if state.Warning != "" {
 			notice(c, "ex-power-saving-warning", noticeWarn, state.Warning, "", nil, nil)
 		}
-		ui.Row(c).Gap(px(t, sp2)).Children(func() {
-			if state.CanDownload && ui.Button(c.Key("ex-power-saving-download"), i18n.T("Download")).Clicked() {
-				actions.downloadMeetingANE()
+	})
+}
+
+// aneModelRow: a model's name and what it is good for, its download's
+// state, and Download, Cancel or Delete.
+func aneModelRow(c *ui.Context, m aneModelViewState, actions settingsExperimentalActions) {
+	t := c.Theme()
+	ui.Column(c.Key("ex-ane-" + m.ID)).Gap(px(t, sp1)).Children(func() {
+		ui.Row(c).Gap(px(t, sp2)).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, m.Name).Grow(1)
+			if m.CanDownload && ui.Button(c.Key("download"), i18n.T("Download")).Clicked() {
+				actions.downloadMeetingANE(m.ID)
 			}
-			if state.CanCancel && ghostButton(c.Key("ex-power-saving-cancel"), i18n.T("Cancel")).Clicked() {
-				actions.cancelMeetingANE()
+			if m.CanCancel && ghostButton(c.Key("cancel"), i18n.T("Cancel")).Clicked() {
+				actions.cancelMeetingANE(m.ID)
 			}
-			if state.CanDelete && ghostButton(c.Key("ex-power-saving-delete"), i18n.T("Delete model")).Clicked() {
-				actions.deleteMeetingANE()
+			if m.CanDelete && ghostButton(c.Key("delete"), i18n.T("Delete model")).Clicked() {
+				actions.deleteMeetingANE(m.ID)
 			}
 		})
+		caption(c, m.About)
+		caption(c, m.Size)
+		if m.CanCancel {
+			ui.Progress(c, m.Progress)
+		}
+		if m.Error != "" {
+			notice(c, "error", noticeWarn, m.Error, "", nil, nil)
+		}
 	})
 }

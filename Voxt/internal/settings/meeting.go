@@ -33,4 +33,7 @@ type Meeting struct {
 	// (models.ANECohere) instead of the speech model (Settings →
 	// Experimental).
 	PowerSaving bool `json:"powerSaving,omitempty"`
+	// PowerSavingModel is the Neural Engine's model (a models catalogue id
+	// of kind ane); "" = the recommended one.
+	PowerSavingModel string `json:"powerSavingModel,omitempty"`
 }

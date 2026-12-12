@@ -283,14 +283,3 @@ func TestLangCode(t *testing.T) {
 		}
 	}
 }
-
-func TestArgs(t *testing.T) {
-	e := &Engine{Dir: "/hub/2b-int8"}
-	if got := strings.Join(e.args(), " "); got != "serve /hub/2b-int8" {
-		t.Errorf("args = %q", got)
-	}
-	e.Compiled = "/data/ane"
-	if got := strings.Join(e.args(), " "); got != "serve /hub/2b-int8 /data/ane" {
-		t.Errorf("args with Compiled = %q, want the compiled folder last", got)
-	}
-}
