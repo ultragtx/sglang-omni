@@ -37,6 +37,10 @@ const (
 	// the user adds from the speech model's card, never a speech model
 	// of its own.
 	Draft Kind = "draft"
+	// Meetings' speech model on the Neural Engine (Settings → Experimental
+	// → Power-saving meetings): installed and removed from that row, never
+	// in the speech models' lists.
+	ANE Kind = "ane"
 )
 
 // Runtime is what runs a model.
@@ -46,6 +50,8 @@ const (
 	Omni Runtime = "omni" // sglang_omni_mlx/native's servers
 	MLX  Runtime = "mlx"  // the retired language models' (mlx-swift-lm, no longer in Voxt)
 	GGUF Runtime = "gguf" // the retired translation model's (llama.cpp, no longer in Voxt)
+	// CoreML: voxtnew-ane, Core ML on the Neural Engine (helper/Sources/VoxtNewANE).
+	CoreML Runtime = "coreml"
 )
 
 // The catalogue's ids.
@@ -79,6 +85,10 @@ const (
 	ASRFastDraft         = "asr.fast.draft"
 	ASRMossDraft         = "asr.moss.draft"
 	ASRWhisperLargeDraft = "asr.whisper-large.draft"
+	// Cohere Transcribe 2 2B for the Neural Engine (ANE); its packages
+	// are in ANECohereDir of the snapshot.
+	ANECohere    = "ane.cohere-2b"
+	ANECohereDir = "2b-int8"
 )
 
 // File is one file of a model, at its path in the repo (and in the
@@ -437,5 +447,37 @@ var catalog = []Model{
 		ID: LLMGemma4, Name: "Gemma 4 E4B (4bit)", Kind: LLM, Retired: true, Runtime: MLX, Borrowed: true,
 		Family: "gemma4", Quant: "4bit", Bytes: 5179239349,
 		Repo: "mlx-community/gemma-4-e4b-it-4bit", Revision: "475b9088d29754a3379866cf5aeb6b41acd313c2",
+	},
+	{
+		ID: ANECohere, Name: "Cohere Transcribe 2 2B (Core ML int8)", Kind: ANE, Runtime: CoreML, Needs: []string{VADSilero},
+		Family: "cohere-transcribe-ane", Quant: "int8",
+		Repo: "ultragtx/cohere-transcribe-coreml-ane", Revision: "e8ff9736a50af973b7e3526ac028992fc098ec8e",
+		Files: []File{
+			{"2b-int8/vocab.json", 305745, "6789f3c260661ac352b06d88c68430256bb85d9f0a9e09ae94f016dd9d36b455", false},
+			{"2b-int8/decoder_q16_c128_f150.mlpackage/Data/com.apple.CoreML/model.mlmodel", 284501, "4abe91efafb15ef3f1ca3dab6b8aff08881f38e0b1fac9b4e4c56d4ac9673370", true},
+			{"2b-int8/decoder_q16_c128_f150.mlpackage/Data/com.apple.CoreML/weights/weight.bin", 134846976, "b30df3f851a4a78400a23e480062e8860d642f01d835e1b64d36ffe6bd253f2e", true},
+			{"2b-int8/decoder_q16_c128_f150.mlpackage/Manifest.json", 617, "750103ac17a0e20b3bf532d6af4f5f8eca306080f76b11ab5d236d17c9bd3b7c", false},
+			{"2b-int8/decoder_q1_c128_f150.mlpackage/Data/com.apple.CoreML/model.mlmodel", 284712, "a582f5944cba6d360c92c7912b1d53c9a1945b439d4b05e460848bf71c4561f7", true},
+			{"2b-int8/decoder_q1_c128_f150.mlpackage/Data/com.apple.CoreML/weights/weight.bin", 134846976, "b30df3f851a4a78400a23e480062e8860d642f01d835e1b64d36ffe6bd253f2e", true},
+			{"2b-int8/decoder_q1_c128_f150.mlpackage/Manifest.json", 617, "a9faef9157021014b7b5ee7cc7c1c0b1425c888c0ee668d107c04dad06e17849", false},
+			{"2b-int8/encoder_1200_p0of6.mlpackage/Data/com.apple.CoreML/model.mlmodel", 348707, "6b618a7b3af44af6cda0ef8de763cc983002088dd00e861e999bb7ce32b898c4", true},
+			{"2b-int8/encoder_1200_p0of6.mlpackage/Data/com.apple.CoreML/weights/weight.bin", 334174016, "b995318faa7d8bfbdbb7a476a449de4669c55ac1768cbbe2f2bcf94e58e66488", true},
+			{"2b-int8/encoder_1200_p0of6.mlpackage/Manifest.json", 617, "dbadc19015338c91f712a5ad202f4f4656f59f862f2f5e7df3adadb3c0451ea4", false},
+			{"2b-int8/encoder_1200_p1of6.mlpackage/Data/com.apple.CoreML/model.mlmodel", 324655, "d49235fa2b60a82e49cb68e53d2d62100468e78b0d231f5b8391b465fab6dc5d", true},
+			{"2b-int8/encoder_1200_p1of6.mlpackage/Data/com.apple.CoreML/weights/weight.bin", 328779072, "232458f49a3cbf10e210168d96371f1b21ac1cd2769318b0d3350d6dc1ddae34", true},
+			{"2b-int8/encoder_1200_p1of6.mlpackage/Manifest.json", 617, "37ba67b4d7201d901180944bebdeb276e3d55ec69bb706cee5bb9a6ae1b19756", false},
+			{"2b-int8/encoder_1200_p2of6.mlpackage/Data/com.apple.CoreML/model.mlmodel", 324817, "0a88e62eac1a062cc61f6b2688a60f5eaaa6bce7a2946851014049754c5d0192", true},
+			{"2b-int8/encoder_1200_p2of6.mlpackage/Data/com.apple.CoreML/weights/weight.bin", 328779072, "fed1de3a15504072dccfc1d8d64ceadd8768439294afecc5bedb210324466df4", true},
+			{"2b-int8/encoder_1200_p2of6.mlpackage/Manifest.json", 617, "a05ae7992564ca4949ba1ffbe7f10fcc4903aa6c8bc2faa2b923a6214bf9f948", false},
+			{"2b-int8/encoder_1200_p3of6.mlpackage/Data/com.apple.CoreML/model.mlmodel", 324817, "b775d96f86099983500a8ad413f4d660c493a4be51dc8a799231dbdef4cc3e8c", true},
+			{"2b-int8/encoder_1200_p3of6.mlpackage/Data/com.apple.CoreML/weights/weight.bin", 328779072, "144231b147a0cade95ea433a678502ea900bd97a8562f34e7e80f96071613310", true},
+			{"2b-int8/encoder_1200_p3of6.mlpackage/Manifest.json", 617, "31b4390c607647f6b6f761c5256d4ddeb6b2530cdb3ca9366d11da868bbbd790", false},
+			{"2b-int8/encoder_1200_p4of6.mlpackage/Data/com.apple.CoreML/model.mlmodel", 324817, "a1d5587138baaf3509e4e4f5a88da56090646ff392bf52c1de36730475cbb66c", true},
+			{"2b-int8/encoder_1200_p4of6.mlpackage/Data/com.apple.CoreML/weights/weight.bin", 328779072, "8582143bff16abb5107156a443ea5e6c3b7190be14b13865e1408e693b650ba1", true},
+			{"2b-int8/encoder_1200_p4of6.mlpackage/Manifest.json", 617, "c797e8d7d45229b02699d187aba6d9181f8116d4c3725d03066c701c63fcfcfe", false},
+			{"2b-int8/encoder_1200_p5of6.mlpackage/Data/com.apple.CoreML/model.mlmodel", 370588, "0167812ae582b21590170c266b3c604392303056c4487355aa9e0e35035a3b78", true},
+			{"2b-int8/encoder_1200_p5of6.mlpackage/Data/com.apple.CoreML/weights/weight.bin", 346912384, "109c08fce1576a4df084d2b8c2decb8593e432b56df42687e66dc76dbd3dc7eb", true},
+			{"2b-int8/encoder_1200_p5of6.mlpackage/Manifest.json", 617, "cb8739772b23389eeebe5e0bd3bfbed987577ece484b1b64a2b781c11f3e20aa", false},
+		},
 	},
 }

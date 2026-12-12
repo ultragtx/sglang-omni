@@ -341,7 +341,10 @@ func (host *meetingDemoHost) openMeetingDetail(id string) { host.record("openMee
 func (host *meetingDemoHost) closeMeetingDetail()         { host.record("closeMeetingDetail") }
 func (host *meetingDemoHost) deleteMeeting(id string)     { host.record("deleteMeeting %s", id) }
 func (host *meetingDemoHost) meetingReprocess(id string)  { host.record("meetingReprocess %s", id) }
-func (host *meetingDemoHost) meetingCorrect(id string)    { host.record("meetingCorrect %s", id) }
+func (host *meetingDemoHost) meetingReprocessQwen(id string) {
+	host.record("meetingReprocessQwen %s", id)
+}
+func (host *meetingDemoHost) meetingCorrect(id string) { host.record("meetingCorrect %s", id) }
 func (host *meetingDemoHost) showMeetingInFinder(id string) {
 	host.record("showMeetingInFinder %s", id)
 }

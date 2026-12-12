@@ -73,7 +73,7 @@ This table lists every `VOXTNEW_*` variable that the Go code, the Swift helper o
 | Variable | What it does | Default |
 |---|---|---|
 | `VOXTNEW_ACCEPT_PROXY` | Upstream proxy for the network that `TestAccept` in `internal/models` uses. | Unset: direct connection |
-| `VOXTNEW_ANE_MODEL` | Directory of Cohere Transcribe 2's Core ML models (github.com/ultragtx/cohere-transcribe-coreml-ane). When it is set and `voxtnew-ane` is beside the helper, meetings are recognised on the Neural Engine: both tracks while they record and the final pass, with no speech model on the GPU and no speaker labels. Set by a developer trying the power-saving meeting mode. | Unset: meetings use the selected speech model |
+| `VOXTNEW_ANE_MODEL` | Directory of Cohere Transcribe 2's Core ML models (github.com/ultragtx/cohere-transcribe-coreml-ane). When it is set and `voxtnew-ane` is beside the helper, meetings are recognised on the Neural Engine as with Settings → Experimental → Power-saving meetings, without the switch or its download: both tracks while they record and the final pass, with no speech model on the GPU and no speaker labels. Set by a developer trying an export of the models. | Unset: the switch decides |
 | `VOXTNEW_APP` | The app whose Omni runtime `scripts/mac-latency.sh` uses. | `/Applications/Voxt.app` |
 | `VOXTNEW_COEXIST_OK` | `1` lets `scripts/mac-hotkey-coexist.sh` post key events on the Mac. | Unset: the script stops |
 | `VOXTNEW_DEMO_DIR` | Starts the app as the fixture demo with the fixtures in this directory (needs `-tags=meetingdemo`). | Unset: the normal app |

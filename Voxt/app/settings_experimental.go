@@ -12,6 +12,7 @@ import (
 
 type settingsExperimentalLocalUI struct {
 	sessionsOn     bool
+	powerSaving    bool
 	sessions       [4]keyRow
 	sessionEditing [4]bool
 }
@@ -58,5 +59,39 @@ func experimentalSettings(c *ui.Context, state settingsExperimentalViewState, ac
 			problemLines(c, slot.Problems)
 		}
 	}
+	powerSavingSettings(c, state.PowerSaving, actions, local)
 	tuningSettings(c, state.Tuning, actions) // settings_tuning_view.go
+}
+
+// powerSavingSettings: Power-saving meetings' switch, the model's state
+// below it and its Download, Cancel or Delete.
+func powerSavingSettings(c *ui.Context, state powerSavingViewState, actions settingsExperimentalActions, local *settingsExperimentalLocalUI) {
+	t := c.Theme()
+	settingRow(c, "ex-power-saving", i18n.T("Power-saving meetings (experimental)"), i18n.T("Meetings are recognised on the Neural Engine with Cohere Transcribe 2 instead of the speech model on the GPU, which uses less power. Speaker labels and the dictionary are not used, and recognition makes more errors on names and terms; Transcribe again with Qwen in a meeting's ••• menu recognises it again with the speech model."), func() {
+		if ui.Switch(c.Key("ex-power-saving-switch"), &local.powerSaving).Label(i18n.T("Power-saving meetings (experimental)")).Changed() {
+			actions.setMeetingPowerSaving(local.powerSaving)
+		}
+	})
+	ui.Column(c).Gap(px(t, sp1)).Children(func() {
+		if state.Status != "" {
+			caption(c, state.Status)
+		}
+		if state.CanCancel {
+			ui.Progress(c, state.Progress)
+		}
+		if state.Warning != "" {
+			notice(c, "ex-power-saving-warning", noticeWarn, state.Warning, "", nil, nil)
+		}
+		ui.Row(c).Gap(px(t, sp2)).Children(func() {
+			if state.CanDownload && ui.Button(c.Key("ex-power-saving-download"), i18n.T("Download")).Clicked() {
+				actions.downloadMeetingANE()
+			}
+			if state.CanCancel && ghostButton(c.Key("ex-power-saving-cancel"), i18n.T("Cancel")).Clicked() {
+				actions.cancelMeetingANE()
+			}
+			if state.CanDelete && ghostButton(c.Key("ex-power-saving-delete"), i18n.T("Delete model")).Clicked() {
+				actions.deleteMeetingANE()
+			}
+		})
+	})
 }

@@ -847,7 +847,10 @@
             }
           ]
         }
-      ]
+      ],
+      "power_saving": {
+        "warning": "This build cannot run models on the Neural Engine; meetings use the speech model."
+      }
     }
   }
 }

@@ -42,7 +42,7 @@ func TestCatalog(t *testing.T) {
 			if !hexRE.MatchString(f.SHA256) || f.Size <= 0 || f.Path == "" {
 				t.Errorf("%s: file %+v", m.ID, f)
 			}
-			weights = weights || f.LFS && slices.ContainsFunc([]string{".safetensors", ".gguf", ".npz"}, func(ext string) bool { return strings.HasSuffix(f.Path, ext) })
+			weights = weights || f.LFS && slices.ContainsFunc([]string{".safetensors", ".gguf", ".npz", "/weight.bin"}, func(ext string) bool { return strings.HasSuffix(f.Path, ext) })
 			if strings.HasPrefix(f.Path, "optiq/") {
 				t.Errorf("%s: %s (the vision tower and MTP head are not used)", m.ID, f.Path)
 			}
@@ -87,7 +87,7 @@ func TestCatalog(t *testing.T) {
 	}
 	for _, id := range []string{ASRAccurate, ASRFast, VADSilero, LLMBalanced, LLMFast, LLMTranslate, LLMQwen3, LLMGemma4,
 		ASRQwen6bit, ASRWhisperTurbo, ASRWhisperLarge, ASRWhisperSmall, ASRParakeet, ASRSenseVoice, ASRCohere, ASRNemotron, ASRMoss, AuxWhisperLarge, AuxWhisperSmall,
-		ASRAccurateDraft, ASRFastDraft, ASRMossDraft, ASRWhisperLargeDraft} {
+		ASRAccurateDraft, ASRFastDraft, ASRMossDraft, ASRWhisperLargeDraft, ANECohere} {
 		if !seen[id] {
 			t.Errorf("%s missing", id)
 		}
@@ -111,7 +111,7 @@ func TestFamilyPins(t *testing.T) {
 	// The drafts are proposed to the family pins table too; until an
 	// actnowkit release lists them, TestOmniPins alone checks their pins.
 	unpinned := []string{ASRQwen6bit, ASRWhisperLarge, ASRWhisperSmall, ASRParakeet, ASRSenseVoice, ASRCohere, ASRNemotron, ASRMoss, AuxWhisperLarge, AuxWhisperSmall,
-		ASRAccurateDraft, ASRFastDraft, ASRMossDraft, ASRWhisperLargeDraft}
+		ASRAccurateDraft, ASRFastDraft, ASRMossDraft, ASRWhisperLargeDraft, ANECohere}
 	mine := map[string]fammodels.Pin{}
 	for _, p := range fammodels.PinsOfApp("voxtnew") {
 		mine[p.Repo] = p

@@ -29,4 +29,8 @@ type Meeting struct {
 	AutoStart bool `json:"autoStart,omitempty"`
 	// HideFromSharing hides the overlay from screen sharing.
 	HideFromSharing bool `json:"hideFromSharing,omitempty"`
+	// PowerSaving recognises meetings on the Neural Engine
+	// (models.ANECohere) instead of the speech model (Settings →
+	// Experimental).
+	PowerSaving bool `json:"powerSaving,omitempty"`
 }
