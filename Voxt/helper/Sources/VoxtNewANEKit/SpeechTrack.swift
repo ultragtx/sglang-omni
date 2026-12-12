@@ -1,14 +1,21 @@
 import Foundation
 
-/// A stream's audio so far and which of its 20 ms frames are speech. The gate
-/// follows the recording's level: a frame is speech above three times the noise
+/// A stream's audio so far and which of its frames are speech. With Silero
+/// (32 ms frames) a frame is speech from a probability of 0.5 until one under
+/// 0.35, Silero's own hysteresis. Without it (20 ms frames) the gate follows
+/// the recording's level: a frame is speech above three times the noise
 /// floor (which falls at once and rises at most twofold in 5 s), so a quiet
 /// system track is not taken for silence. Audio before the open sentence is
 /// dropped (drop(before:)); times stay those of the whole stream.
-public struct SpeechTrack: Sendable {
+public struct SpeechTrack: @unchecked Sendable {
     public static let sampleRate = 16000
-    public static let frame = 320
     static let minLevel: Float = 3e-4
+    static let onProb: Float = 0.5, offProb: Float = 0.35
+
+    let frame: Int
+    let silero: Silero?
+    private var vad = Silero.State()
+    private var inSpeech = false
 
     /// The audio and its frames from frame `dropped` of the stream on.
     private var pcm: [Float] = []
@@ -17,7 +24,10 @@ public struct SpeechTrack: Sendable {
     private var dropped = 0
     private var floor: Float = 1
 
-    public init() {}
+    public init(silero: Silero? = nil) {
+        self.silero = silero
+        frame = silero == nil ? 320 : Silero.chunk
+    }
 
     public var seconds: Double { seconds(ofFrames: dropped) + Double(pcm.count) / Double(Self.sampleRate) }
 
@@ -25,7 +35,7 @@ public struct SpeechTrack: Sendable {
     public mutating func drop(before sec: Double) {
         let n = min(speech.count, index(sec) - dropped)
         guard n > 0 else { return }
-        pcm.removeFirst(n * Self.frame)
+        pcm.removeFirst(n * frame)
         speech.removeFirst(n)
         rms.removeFirst(n)
         dropped += n
@@ -44,23 +54,29 @@ public struct SpeechTrack: Sendable {
     }
 
     private mutating func flag() {
-        while (speech.count + 1) * Self.frame <= pcm.count {
-            let o = speech.count * Self.frame
+        while (speech.count + 1) * frame <= pcm.count {
+            let o = speech.count * frame
             var s: Float = 0
-            for j in 0..<Self.frame { s += pcm[o + j] * pcm[o + j] }
-            let r = (s / Float(Self.frame)).squareRoot()
-            floor = r < floor ? r : min(1, floor * 1.00278)
+            for j in 0..<frame { s += pcm[o + j] * pcm[o + j] }
+            let r = (s / Float(frame)).squareRoot()
             rms.append(r)
+            if let silero {
+                let p = silero.probability(pcm[o..<(o + frame)], &vad)
+                inSpeech = p >= (inSpeech ? Self.offProb : Self.onProb)
+                speech.append(inSpeech)
+                continue
+            }
+            floor = r < floor ? r : min(1, floor * 1.00278)
             speech.append(r > max(Self.minLevel, 3 * floor))
         }
     }
 
     /// The frame at sec of the stream.
-    func index(_ sec: Double) -> Int { Int(sec * Double(Self.sampleRate)) / Self.frame }
-    func seconds(ofFrames n: Int) -> Double { Double(n * Self.frame) / Double(Self.sampleRate) }
+    func index(_ sec: Double) -> Int { Int(sec * Double(Self.sampleRate)) / frame }
+    func seconds(ofFrames n: Int) -> Double { Double(n * frame) / Double(Self.sampleRate) }
 
     public func samples(_ from: Double, _ to: Double) -> [Float] {
-        let base = dropped * Self.frame
+        let base = dropped * frame
         let a = max(0, min(pcm.count, Int(from * Double(Self.sampleRate)) - base))
         let b = max(a, min(pcm.count, Int(to * Double(Self.sampleRate)) - base))
         return Array(pcm[a..<b])

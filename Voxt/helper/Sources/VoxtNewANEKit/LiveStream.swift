@@ -27,7 +27,7 @@ public final class LiveStream {
     public let lang: String
     let engine: ANEEngine
     let emit: (ANEEvent) -> Void
-    var track = SpeechTrack()
+    var track: SpeechTrack
     /// Where the open sentence starts, and the tokens of its last refresh.
     var start = 0.0
     var guess: [Int] = []
@@ -37,8 +37,9 @@ public final class LiveStream {
     var busy = 0.0
     var latencies: [Double] = []
 
-    public init(id: Int, lang: String, engine: ANEEngine, emit: @escaping (ANEEvent) -> Void) {
+    public init(id: Int, lang: String, engine: ANEEngine, silero: Silero? = nil, emit: @escaping (ANEEvent) -> Void) {
         self.id = id
+        track = SpeechTrack(silero: silero)
         self.lang = lang.isEmpty ? "zh" : lang
         self.engine = engine
         self.emit = emit
@@ -134,12 +135,14 @@ public final class LiveStream {
 /// model, so one is recognised at a time: the one furthest behind.
 public final class ANEServer {
     let engine: ANEEngine
+    let silero: Silero?
     let emit: (ANEEvent) -> Void
     let log: (String) -> Void
     public private(set) var streams: [Int: LiveStream] = [:]
 
-    public init(engine: ANEEngine, emit: @escaping (ANEEvent) -> Void, log: @escaping (String) -> Void = { _ in }) {
+    public init(engine: ANEEngine, silero: Silero? = nil, emit: @escaping (ANEEvent) -> Void, log: @escaping (String) -> Void = { _ in }) {
         self.engine = engine
+        self.silero = silero
         self.emit = emit
         self.log = log
     }
@@ -147,7 +150,7 @@ public final class ANEServer {
     public func apply(_ command: ANECommand) {
         switch command {
         case .open(let id, let lang):
-            streams[id] = LiveStream(id: id, lang: lang, engine: engine, emit: emit)
+            streams[id] = LiveStream(id: id, lang: lang, engine: engine, silero: silero, emit: emit)
         case .audio(let id, let pcm):
             streams[id]?.append(pcm16: pcm)
         case .finish(let id):

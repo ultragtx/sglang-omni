@@ -1,9 +1,13 @@
 // voxtnew-ane: live speech recognition on the Neural Engine for Voxt's meetings,
 // Cohere Transcribe 2 over standard input and output (ANEWire.swift).
 //
-//   voxtnew-ane serve <modelDir>                     the live streams
-//   voxtnew-ane file <modelDir> <manifest.jsonl>     offline: lines {"id","wav","lang"},
+//   voxtnew-ane serve <modelDir> [sileroDir]         the live streams
+//   voxtnew-ane file <modelDir> <manifest.jsonl> [sileroDir]
+//                                                    offline: lines {"id","wav","lang"},
 //                                                    one {"id","text"} line out for each
+//
+// With sileroDir (vad.silero's weights) Silero tells speech from silence and
+// noise; without it, an energy gate does.
 //
 // Input is read from the start, so the host need not wait for the models: the
 // first load compiles them for this Mac's Neural Engine, which takes a minute.
@@ -45,10 +49,11 @@ final class Inbox: @unchecked Sendable {
 }
 
 let args = CommandLine.arguments
-guard (args.count == 3 && args[1] == "serve") || (args.count == 4 && args[1] == "file") else {
-    note("usage: voxtnew-ane serve <modelDir> | voxtnew-ane file <modelDir> <manifest.jsonl>")
+guard ((args.count == 3 || args.count == 4) && args[1] == "serve") || ((args.count == 4 || args.count == 5) && args[1] == "file") else {
+    note("usage: voxtnew-ane serve <modelDir> [sileroDir] | voxtnew-ane file <modelDir> <manifest.jsonl> [sileroDir]")
     exit(2)
 }
+let sileroArg = args.count == (args[1] == "serve" ? 4 : 5) ? args.last : nil
 
 let inbox = Inbox()
 if args[1] == "serve" {
@@ -65,7 +70,9 @@ if args[1] == "serve" {
 }
 
 let model: CohereModel
+let silero: Silero?
 do {
+    silero = try sileroArg.map { try Silero(dir: URL(fileURLWithPath: $0)) }
     model = try CohereModel(dir: URL(fileURLWithPath: args[2]))
     // The first call loads the models onto the Neural Engine.
     _ = try model.transcribe([Float](repeating: 0, count: SpeechTrack.sampleRate), lang: "en", guess: [], budget: 4)
@@ -73,7 +80,7 @@ do {
     note("voxtnew-ane: cannot load \(args[2]): \(error)")
     exit(1)
 }
-emit(.ready(info: model.info))
+emit(.ready(info: model.info.merging(["vad": silero == nil ? "energy" : "silero"]) { a, _ in a }))
 
 if args[1] == "file" {
     guard let manifest = try? String(contentsOfFile: args[3], encoding: .utf8) else {
@@ -92,7 +99,7 @@ if args[1] == "file" {
             }
             try f.read(into: buf)
             var text = ""
-            let s = LiveStream(id: n, lang: m["lang"] as? String ?? "", engine: model) { e in
+            let s = LiveStream(id: n, lang: m["lang"] as? String ?? "", engine: model, silero: silero) { e in
                 if case .final(_, let t, _) = e { text = t }
             }
             s.append(Array(UnsafeBufferPointer(start: buf.floatChannelData![0], count: Int(buf.frameLength))))
@@ -109,7 +116,7 @@ if args[1] == "file" {
     exit(0)
 }
 
-let server = ANEServer(engine: model, emit: emit, log: note)
+let server = ANEServer(engine: model, silero: silero, emit: emit, log: note)
 while true {
     // Wait for input only when no stream is due for a refresh.
     let (commands, ended) = inbox.take(wait: !server.streams.values.contains { $0.lag >= LiveStream.tick })

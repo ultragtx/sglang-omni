@@ -35,6 +35,9 @@ func findTrackSpeech(ctx context.Context, cfg Config, dir string, src Source, li
 			return nil, err
 		}
 		vadModel = ta.VADModel
+		if ta.OwnVAD {
+			vadModel = nil // energy: the recogniser's Silero decides within
+		}
 	}
 	regions := func(from, to int) []vad.Segment {
 		segs, _ := speechRegions(ctx, pcm[from*2:to*2], rate, vadModel) // it falls back to energy, never fails

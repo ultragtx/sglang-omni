@@ -107,6 +107,20 @@ func fake(t *testing.T, mode string) (*Engine, func() []string) {
 	return e, func() []string { mu.Lock(); defer mu.Unlock(); return append([]string(nil), logs...) }
 }
 
+// waitLog waits for a line with want on the process's standard error, which
+// its own goroutine reads.
+func waitLog(t *testing.T, logs func() []string, want string) {
+	t.Helper()
+	deadline := time.After(10 * time.Second)
+	for !strings.Contains(strings.Join(logs(), "\n"), want) {
+		select {
+		case <-deadline:
+			t.Fatalf("log = %q, want %q", logs(), want)
+		case <-time.After(time.Millisecond):
+		}
+	}
+}
+
 // drain reads st's events until it closes.
 func drain(t *testing.T, st asr.Stream) []asr.Event {
 	t.Helper()
@@ -166,9 +180,7 @@ func TestStreamsShareTheProcess(t *testing.T) {
 	if got := a.(asr.Salvager).Salvage(); got != "s1 s2 80000" {
 		t.Fatalf("Salvage = %q, want the last partial's text", got)
 	}
-	if l := logs(); len(l) < 2 || !strings.Contains(strings.Join(l, "\n"), "stream 1 ends") {
-		t.Fatalf("log = %q, want the process's stats", l)
-	}
+	waitLog(t, logs, "stream 1 ends")
 }
 
 func TestOpenWaitsForTheModels(t *testing.T) {
@@ -231,9 +243,7 @@ func TestCloseAbandonsTheStream(t *testing.T) {
 	next := open(t, e, "")
 	_ = next.Finish()
 	drain(t, next)
-	if !strings.Contains(strings.Join(logs(), "\n"), "stream 1 abandoned") {
-		t.Fatalf("log = %q, want stream 1 abandoned", logs())
-	}
+	waitLog(t, logs, "stream 1 abandoned")
 	if err := st.Send([]byte{1, 2}); err != nil {
 		t.Fatalf("Send after Close = %v", err)
 	}
@@ -281,5 +291,16 @@ func TestLangCode(t *testing.T) {
 		if got := langCode(in); got != want {
 			t.Errorf("langCode(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestArgs(t *testing.T) {
+	e := &Engine{Dir: "/hub/nano"}
+	if got := strings.Join(e.args(), " "); got != "serve /hub/nano" {
+		t.Errorf("args = %q", got)
+	}
+	e.VAD = "/hub/silero"
+	if got := strings.Join(e.args(), " "); got != "serve /hub/nano /hub/silero" {
+		t.Errorf("args with Silero = %q, want its folder last", got)
 	}
 }

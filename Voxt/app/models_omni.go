@@ -244,14 +244,15 @@ func (a *app) omniMeetingHold() (release func()) {
 	if err != nil {
 		return func() {}
 	}
-	var targets []omni.HoldTarget
-	if a.meetingANE() == nil {
-		t, ok := a.omniMeetingASR()
-		if !ok {
-			return func() {}
-		}
-		targets = append(targets, t)
+	if a.meetingANE() != nil {
+		return func() {} // speech and Silero both run in voxtnew-ane
 	}
+	var targets []omni.HoldTarget
+	t, ok := a.omniMeetingASR()
+	if !ok {
+		return func() {}
+	}
+	targets = append(targets, t)
 	ctx, cancel := context.WithTimeout(context.Background(), omni.DefaultStartTimeout+time.Second)
 	defer cancel()
 	if vadDir := a.models.Dir(models.VADSilero); vadDir != "" {

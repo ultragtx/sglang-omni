@@ -38,6 +38,10 @@ type TrackASR struct {
 	// partials recognise the open sentence again, earlier words included
 	// (the Neural Engine's): live captions follow its pieces (Live.PieceCommits).
 	SentencePieces bool
+	// OwnVAD: the recogniser tells speech from silence and noise itself
+	// (voxtnew-ane's Silero): the track opens no VAD of its own, and the
+	// final pass cuts its rest by energy.
+	OwnVAD bool
 }
 
 type trackTranscriber struct {
@@ -76,7 +80,7 @@ func (m *Manager) newTrackTranscriber(ctx context.Context, src Source, job strin
 	}
 	tr := &trackTranscriber{mgr: m, src: src, job: job, script: ta.Script}
 	vadStream := ta.VAD
-	if vadStream == nil {
+	if vadStream == nil && !ta.OwnVAD {
 		vadModel := ta.VADModel
 		if vadModel == nil {
 			vadModel = m.cfg.VAD

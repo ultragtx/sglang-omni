@@ -109,10 +109,14 @@ func (a *app) meetingANE() *ane.Engine {
 		a.aneEng = nil
 		return nil
 	}
-	if e := a.aneEng; e != nil && e.Dir == dir {
+	vadDir := ""
+	if a.models != nil {
+		vadDir = a.models.Dir(models.VADSilero)
+	}
+	if e := a.aneEng; e != nil && e.Dir == dir && e.VAD == vadDir {
 		return e
 	}
-	a.aneEng = &ane.Engine{Bin: a.aneBin, Dir: dir, Idle: aneIdle, Log: func(s string) {
+	a.aneEng = &ane.Engine{Bin: a.aneBin, Dir: dir, VAD: vadDir, Idle: aneIdle, Log: func(s string) {
 		a.meetingLog(core.SeverityInfo, "neural engine: "+s)
 	}}
 	return a.aneEng
@@ -229,7 +233,8 @@ func (a *app) meetingANEASR(e *ane.Engine) meeting.TrackASR {
 	// Each refresh recognises the open sentence again: captions follow its pieces.
 	ta.SentencePieces = true
 	ta.Script = meetingScript(a.prefs, i18n.Locale(), readingLanguages())
-	ta.VADModel = a.meetingVAD()
+	// Silero runs in voxtnew-ane: nothing of the meeting's on the GPU.
+	ta.OwnVAD = true
 	return ta
 }
 
