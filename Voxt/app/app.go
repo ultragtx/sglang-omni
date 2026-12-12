@@ -166,7 +166,10 @@ func (a *app) quit() {
 	if a.models != nil {
 		a.models.Close() // a download stops; what came is kept
 	}
-	a.closeOmni()   // models_omni.go: the speech models' servers
+	a.closeOmni() // models_omni.go: the speech models' servers
+	if a.meetANE != nil {
+		a.meetANE.Close() // meeting_ane.go: voxtnew-ane
+	}
 	a.closeFamily() // family.go: the runtime file goes
 	a.closeShell()
 }
