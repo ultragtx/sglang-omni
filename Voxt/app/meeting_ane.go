@@ -226,6 +226,8 @@ func (a *app) meetingANEASR(e *ane.Engine) meeting.TrackASR {
 	ta := meeting.TrackASR{Caps: e.Caps(), Streamer: e, File: e, Lang: l}
 	ta.StreamReq.Lang = l
 	ta.Pieces, _ = e.Pieces(ta.StreamReq.PieceTuning)
+	// Each refresh recognises the open sentence again: captions follow its pieces.
+	ta.SentencePieces = true
 	ta.Script = meetingScript(a.prefs, i18n.Locale(), readingLanguages())
 	ta.VADModel = a.meetingVAD()
 	return ta

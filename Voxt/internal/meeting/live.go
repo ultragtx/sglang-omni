@@ -28,6 +28,11 @@ type Live struct {
 	// the audio it covers, then the rest when the stream ends. A stream
 	// that ends without its rest (it looped) leaves a gap.
 	OnPiece func(Segment)
+	// PieceCommits: the stream's pieces end its sentences and its partials
+	// recognise the open one again (TrackASR.SentencePieces): the captions
+	// commit at its pieces, not at pauses, so a sentence the model words
+	// anew is not committed twice.
+	PieceCommits bool
 
 	committer   Committer
 	stream      asr.Stream
@@ -129,9 +134,10 @@ func (l *Live) Push(ctx context.Context, pcm []byte) error {
 	if l.Clock().Sub(l.streamOpen) >= maxStreamLiveAge {
 		l.rotateDue = true
 	}
-	seg, ok := l.committer.Tick(l.timeline, silence)
-	if ok {
-		l.emit(seg)
+	if !l.PieceCommits {
+		if seg, ok := l.committer.Tick(l.timeline, silence); ok {
+			l.emit(seg)
+		}
 	}
 	if l.rotateDue {
 		return l.rotate(ctx, false, true)
@@ -269,6 +275,11 @@ func (l *Live) piece(text string, end time.Duration) {
 		seg.Text = ""
 	}
 	l.pieceText, l.pieceEnd = text, end
+	if l.PieceCommits {
+		if line, ok := l.committer.Piece(text, seg.Start, end); ok {
+			l.emit(line)
+		}
+	}
 	if l.OnPiece != nil {
 		l.OnPiece(seg)
 	}
