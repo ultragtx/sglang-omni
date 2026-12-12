@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/sgl-project/sglang-omni/Voxt/internal/asr/ane"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/compose"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/core"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/helper/proto"
@@ -32,6 +33,7 @@ type meetingState struct {
 	meetSummarizing    func(id string) (time.Time, bool) // meetMgr.Summarizing; tests set their own
 	meetingUI          *meetingSettingsUI                // settings_meeting.go
 	meetingDetectState                                   // meeting_detect.go
+	meetANE            *ane.Engine                       // meeting_ane.go: nil unless VOXTNEW_ANE_MODEL is set
 	// savedNotice is the meeting "Meeting saved" was last shown for: a
 	// meeting kept from its question says it once, after its final pass.
 	savedNotice string
@@ -42,6 +44,8 @@ func (a *app) openMeetings() {
 		return
 	}
 	dir := filepath.Join(a.dataDir(), "meetings")
+	a.meetANE = a.newMeetingANE()
+	a.warmMeetingANE()
 	var modelHold local.Holder
 	if h, ok := a.local.(local.Holder); ok {
 		modelHold = h

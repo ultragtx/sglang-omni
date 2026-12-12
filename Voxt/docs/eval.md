@@ -59,7 +59,8 @@ MAC_DIR=code/VoxtNew-xyz scripts/mac.sh 'VOXTNEW_EVAL=1 VOXTNEW_OMNI_RUNTIME=$HO
 The tests are:
 - `TestEvalASR`: `eval_asr_test.go`;
 - `TestEvalLongASR` (the long clips on the speech model): `eval_longasr_test.go`;
-- `TestEvalDictASR` (the dictionary's echo and worth on the speech models, #24; `VOXTNEW_EVAL_ASR` picks them): `eval_dictasr_test.go`, with the dictionaries in `eval_dict_test.go`.
+- `TestEvalDictASR` (the dictionary's echo and worth on the speech models, #24; `VOXTNEW_EVAL_ASR` picks them): `eval_dictasr_test.go`, with the dictionaries in `eval_dict_test.go`;
+- `TestEvalANE` (meetings on the Neural Engine, with `VOXTNEW_ANE_MODEL` and `voxtnew-ane` beside the helper: `scripts/build-helper.sh`): `eval_ane_test.go`.
 
 The language-model evals (TestEvalLLM, TestEvalGlossary, TestEvalLong, TestEvalRewrite, TestEvalDictLLM, and the whole sessions of TestEvalAppEnhancement and TestEvalDictionary) ran Voxt's own local language models in `voxtnew-llm`; they went with it. Their sections below are kept as the record of what was measured.
 
@@ -119,6 +120,28 @@ Terms written exactly, of the 10 in the `dict` clips:
 
 - **Long dictation waits.** The live session's Final runs again over all the audio (Voxt's "offline Final is authoritative", behavior.md 3.7). A 100-second dictation on `asr.accurate` therefore waits 8.6 s after Stop.
 - **Idle unload.** The 10-minute idle unload stays. A cold start costs 0.7–1.2 s, and it overlaps the user's speech, because the opener warms the model when the session starts.
+
+### Meetings on the Neural Engine (12-12, `TestEvalANE`)
+
+Cohere Transcribe 2 (2B, int8 Core ML) in `voxtnew-ane`, M1 Max, macOS 27.2. The model takes no prompt, so no dictionary terms; the Qwen3-ASR numbers above had the dictionary as a context bias.
+
+A meeting: the two long clips at once, one per track, sent in real time through `meeting.Live`:
+
+| track | audio | error rate | pieces | piece after its audio, median / max | Finish to the last piece | Neural Engine duty |
+|---|---|---|---|---|---|---|
+| long-zh | 95 s | 7.1% | 14 | 1.06 s / 3.96 s | 250 ms | 22.8% |
+| long-all | 104 s | 8.4% | 16 | 1.1 s / 5.02 s | 160 ms | 18.7% |
+
+The final pass's file mode:
+
+| set | zh-filler | zh-plain | en | mix | dict | dict2 | long | all |
+|---|---|---|---|---|---|---|---|---|
+| error rate | 3.4% | 0.0% | 0.0% | 11.4% | 13.6% | 17.5% | 7.1% | 7.9% |
+| time per clip, median | 332 ms | 298 ms | 262 ms | 349 ms | 274 ms | 262 ms | 4.05 s | |
+
+- **Most errors are the dictionary's terms**: VoxtNew as "Vox2New" or "Voxnew", SGLang as "sg浪" or "S.G.Lang", Pixcall as "Pixcore", 陈喆 as 陈哲.
+- **A sentence cut at 10 s can repeat a phrase**: long-all's live text has "下周二呃不对" twice where the cut fell.
+- **The first load after a new build** compiled the models for 75 s; later loads take about a second.
 
 ## Clean-up with the small language models
 
