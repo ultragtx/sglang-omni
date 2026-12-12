@@ -48,6 +48,7 @@ func (host *meetingDemoHost) resetSettingsDemo(fixture meetingDemoFixture) {
 		}
 		if experimental := state.Experimental; experimental != nil {
 			host.settingsForm.sessionsOn, host.settingsForm.powerSaving = experimental.SessionsOn, experimental.PowerSaving.On
+			host.settingsForm.aneModel = experimental.PowerSaving.Choice
 		}
 		if overlay := state.Overlay; overlay != nil {
 			host.settingsForm.ovStyle = overlayForm{
@@ -172,9 +173,12 @@ func (host *meetingDemoHost) setSessionsOn(on bool) { host.record("setSessionsOn
 func (host *meetingDemoHost) setMeetingPowerSaving(on bool) {
 	host.record("setMeetingPowerSaving %t", on)
 }
-func (host *meetingDemoHost) downloadMeetingANE() { host.record("downloadMeetingANE") }
-func (host *meetingDemoHost) cancelMeetingANE()   { host.record("cancelMeetingANE") }
-func (host *meetingDemoHost) deleteMeetingANE()   { host.record("deleteMeetingANE") }
+func (host *meetingDemoHost) setMeetingANEModel(id string) {
+	host.record("setMeetingANEModel %s", id)
+}
+func (host *meetingDemoHost) downloadMeetingANE(id string) { host.record("downloadMeetingANE %s", id) }
+func (host *meetingDemoHost) cancelMeetingANE(id string)   { host.record("cancelMeetingANE %s", id) }
+func (host *meetingDemoHost) deleteMeetingANE(id string)   { host.record("deleteMeetingANE %s", id) }
 func (host *meetingDemoHost) setTuning(key string, value float64, on bool, choice string) {
 	host.record("setTuning %s %v %t %q", key, value, on, choice)
 }

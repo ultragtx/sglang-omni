@@ -462,8 +462,13 @@
   "Power-saving meetings (experimental)": "省电会议模式（实验功能）",
   "Meetings are recognised on the Neural Engine with Cohere Transcribe 2 instead of the speech model on the GPU, which uses less power. Speaker labels and the dictionary are not used, and recognition makes more errors on names and terms; Transcribe again with Qwen in a meeting's ••• menu recognises it again with the speech model.": "会议改在神经网络引擎（NPU）上用 Cohere Transcribe 2 识别，不再在 GPU 上跑语音识别模型，更省电。这个模式不区分说话人，也不用词典，人名和术语更容易认错；在会议的 ••• 菜单里选“用 Qwen 重新识别”，可以用语音识别模型再识别一遍。",
   "This build cannot run models on the Neural Engine; meetings use the speech model.": "这个版本不能在神经网络引擎上运行模型，会议仍用语音识别模型。",
-  "Preparing the model for the Neural Engine… The first time after a download takes a few minutes.": "正在为神经网络引擎准备模型… 下载后第一次需要几分钟。",
   "The Neural Engine could not load the model; meetings use the speech model: %s": "神经网络引擎没能加载模型，会议仍用语音识别模型：%s",
   "Meetings are recognised on the Neural Engine.": "会议在神经网络引擎上识别。",
-  "Delete model": "删除模型"
+  "Delete model": "删除模型",
+  "2B": "2B",
+  "Nano (recommended)": "Nano（推荐）",
+  "As accurate as 2B in Voxt's evaluation, with half the Neural Engine's time and a quarter of the download.": "在 Voxt 的评测里和 2B 一样准，神经网络引擎的占用只有一半，下载只有四分之一。",
+  "Download the chosen model to recognise meetings on the Neural Engine; until then they use the speech model.": "下载选中的模型后，会议就在神经网络引擎上识别；在那之前仍用语音识别模型。",
+  "Preparing the model for the Neural Engine… The first time takes about a minute.": "正在为神经网络引擎准备模型… 第一次大约需要一分钟。",
+  "The larger model: it keeps the Neural Engine busy about twice as long.": "更大的模型：神经网络引擎的占用大约是 Nano 的两倍。"
 }

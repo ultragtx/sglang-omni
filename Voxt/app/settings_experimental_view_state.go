@@ -27,27 +27,14 @@ type settingsExperimentalViewState struct {
 	PowerSaving powerSavingViewState `json:"power_saving"`
 }
 
-// powerSavingViewState: the switch, where the model is, and its buttons.
-type powerSavingViewState struct {
-	On bool `json:"on,omitempty"`
-	// Status says where the model is; Warning, why it cannot be used.
-	Status  string `json:"status,omitempty"`
-	Warning string `json:"warning,omitempty"`
-	// Progress is the download's share, 0–1, while it downloads.
-	Progress    float64 `json:"progress,omitempty"`
-	CanDownload bool    `json:"can_download,omitempty"`
-	CanCancel   bool    `json:"can_cancel,omitempty"`
-	CanDelete   bool    `json:"can_delete,omitempty"`
-}
-
 type settingsExperimentalStateInput struct {
 	Features          settings.Features
 	HelperRecordsKeys bool
 	KeepHistory       bool
 	Tuning            settings.Tuning
-	// PowerSaving: the model's download, the first load, and whether this
-	// build has voxtnew-ane.
-	ANEStatus models.Status
+	// PowerSaving: the Neural Engine models' downloads, the chosen one's
+	// first load, and whether this build has voxtnew-ane.
+	ANEStatus map[string]models.Status
 	ANEWarm   aneWarm
 	ANEBin    bool
 }
@@ -73,44 +60,6 @@ func buildSettingsExperimentalViewState(translator *i18n.Translator, input setti
 			Recorder: recorder,
 			Problems: uitext.HotkeyProblemsFor(translator, input.Features, id)[0],
 		})
-	}
-	return state
-}
-
-// buildPowerSavingViewState: the download's state (as the speech models'
-// rows say it), then the first load's, while the switch is on.
-func buildPowerSavingViewState(translator *i18n.Translator, input settingsExperimentalStateInput) powerSavingViewState {
-	st, warm := input.ANEStatus, input.ANEWarm
-	m, _ := models.Lookup(models.ANECohere)
-	state := powerSavingViewState{On: input.Features.Meeting.PowerSaving, Status: modelSizeTextFor(translator, m, st)}
-	switch {
-	case !input.ANEBin:
-		state.Status, state.Warning = "", translator.T("This build cannot run models on the Neural Engine; meetings use the speech model.")
-		return state
-	case st.Downloading:
-		state.CanCancel = true
-		if st.Total > 0 {
-			state.Progress = float64(st.Done) / float64(st.Total)
-		}
-		return state
-	case !st.Installed:
-		state.CanDownload = true
-		if st.Err != nil {
-			state.Warning, _ = uitext.DownloadErrorTextFor(translator, st.Err)
-		}
-		return state
-	}
-	state.CanDelete = true
-	if !state.On {
-		return state
-	}
-	switch {
-	case warm.loading:
-		state.Status = translator.T("Preparing the model for the Neural Engine… The first time after a download takes a few minutes.")
-	case warm.err != "":
-		state.Warning = translator.T("The Neural Engine could not load the model; meetings use the speech model: %s", warm.err)
-	default:
-		state.Status = translator.T("Meetings are recognised on the Neural Engine.")
 	}
 	return state
 }

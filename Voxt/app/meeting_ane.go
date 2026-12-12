@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -18,9 +19,10 @@ import (
 
 // Power-saving meetings (Settings → Experimental): voxtnew-ane recognises
 // both tracks of a meeting on the Neural Engine with Cohere Transcribe 2
-// (models.ANECohere), live and in the final pass; no speech model loads on
-// the GPU, and the system track has no speaker labels. VOXTNEW_ANE_MODEL, a
-// folder of compiled models, turns it on without the switch or the download.
+// (a models catalogue model of kind ane: Nano or 2B), live and in the final
+// pass; no speech model loads on the GPU, and the system track has no
+// speaker labels. VOXTNEW_ANE_MODEL, a folder of compiled models, turns it
+// on without the switch or a download.
 const aneModelEnv = "VOXTNEW_ANE_MODEL"
 
 // aneIdle is how long voxtnew-ane stays up after its last stream: a later
@@ -39,8 +41,8 @@ type meetingANEState struct {
 	warm   aneWarm
 }
 
-// aneWarm is the first load of the models onto the Neural Engine: Core ML
-// compiles a download's packages and specialises them for this Mac.
+// aneWarm is the chosen model's first load onto the Neural Engine, which
+// Core ML specialises for this Mac.
 type aneWarm struct {
 	loading, ready bool
 	err            string
@@ -50,48 +52,74 @@ type aneWarm struct {
 // when meetings use the Neural Engine (Transcribe again with Qwen).
 type qwenPass struct{}
 
-// meetingANESetup is the models' folder and where their packages compile:
-// VOXTNEW_ANE_MODEL's folder, else the switch's download once installed;
-// "" when meetings use the speech model.
-func (a *app) meetingANESetup() (dir, compiled string) {
-	if dir := os.Getenv(aneModelEnv); dir != "" {
-		return dir, ""
+// aneModels are the catalogue's Neural Engine models, the recommended first.
+func aneModels() []models.Model {
+	var out []models.Model
+	for m := range models.All() {
+		if m.Kind == models.ANE {
+			out = append(out, m)
+		}
 	}
-	if !a.prefs.Features.Meeting.PowerSaving || a.models == nil || !a.models.Installed(models.ANECohere) {
-		return "", ""
-	}
-	m, _ := models.Lookup(models.ANECohere)
-	return filepath.Join(a.models.Dir(models.ANECohere), models.ANECohereDir), filepath.Join(a.aneCompiledRoot(), m.Revision[:12])
+	slices.SortStableFunc(out, func(x, y models.Model) int {
+		switch {
+		case x.Default == y.Default:
+			return 0
+		case x.Default:
+			return -1
+		}
+		return 1
+	})
+	return out
 }
 
-// aneCompiledRoot holds the compiled packages, one folder per revision.
-func (a *app) aneCompiledRoot() string { return filepath.Join(a.dataDir(), "ane") }
+// aneModelID is the Neural Engine model meetings use: the setting's, else
+// the recommended one.
+func aneModelID(m settings.Meeting) string {
+	all := aneModels()
+	for _, x := range all {
+		if x.ID == m.PowerSavingModel {
+			return x.ID
+		}
+	}
+	return all[0].ID
+}
+
+// meetingANEDir is the models' folder: VOXTNEW_ANE_MODEL's, else the
+// chosen model's once the switch is on and it is installed; "" when
+// meetings use the speech model.
+func (a *app) meetingANEDir() string {
+	if dir := os.Getenv(aneModelEnv); dir != "" {
+		return dir
+	}
+	m := a.prefs.Features.Meeting
+	if !m.PowerSaving || a.models == nil || !a.models.Installed(aneModelID(m)) {
+		return ""
+	}
+	return a.models.Dir(aneModelID(m))
+}
 
 // meetingANE is the Neural Engine meetings use, nil when they use the
-// speech model. A change of setup drops the old engine, which stops
+// speech model. A change of model drops the old engine, which stops
 // itself once its streams end (aneIdle).
 func (a *app) meetingANE() *ane.Engine {
-	dir, compiled := a.meetingANESetup()
+	dir := a.meetingANEDir()
 	a.aneMu.Lock()
 	defer a.aneMu.Unlock()
 	if dir == "" || a.aneBin == "" {
 		a.aneEng = nil
 		return nil
 	}
-	if e := a.aneEng; e != nil && e.Dir == dir && e.Compiled == compiled {
+	if e := a.aneEng; e != nil && e.Dir == dir {
 		return e
 	}
-	a.aneEng = &ane.Engine{Bin: a.aneBin, Dir: dir, Compiled: compiled, Idle: aneIdle, Log: func(s string) {
+	a.aneEng = &ane.Engine{Bin: a.aneBin, Dir: dir, Idle: aneIdle, Log: func(s string) {
 		a.meetingLog(core.SeverityInfo, "neural engine: "+s)
 	}}
 	return a.aneEng
 }
 
 // meetingANEOn: meetings use the Neural Engine (memory only, for the views).
-func (a *app) meetingANEOn() bool {
-	dir, _ := a.meetingANESetup()
-	return dir != "" && a.aneBinFound()
-}
+func (a *app) meetingANEOn() bool { return a.meetingANEDir() != "" && a.aneBinFound() }
 
 // aneBinFound: this build has voxtnew-ane (findMeetingANE).
 func (a *app) aneBinFound() bool {
@@ -115,12 +143,16 @@ func (a *app) findMeetingANE() {
 	a.aneMu.Unlock()
 }
 
-// warmMeetingANE loads the models in the background, so that a meeting
-// does not wait while Core ML compiles them (minutes after a download or a
-// new build, about a second after).
+// warmMeetingANE loads the chosen model in the background, so that a
+// meeting does not wait while Core ML specialises it (a minute or so the
+// first time, about a second after).
 func (a *app) warmMeetingANE() {
 	e := a.meetingANE()
-	if e == nil || a.warm.loading {
+	if e == nil {
+		a.warm = aneWarm{}
+		return
+	}
+	if a.warm.loading {
 		return
 	}
 	a.warm = aneWarm{loading: true}
@@ -134,55 +166,55 @@ func (a *app) warmMeetingANE() {
 			if err != nil {
 				a.warm.err = err.Error()
 				a.meetingLog(core.SeverityWarning, "neural engine: "+err.Error())
-			} else {
-				a.meetingLog(core.SeverityInfo, "neural engine: models loaded from "+e.Dir+" in "+time.Since(start).Round(time.Millisecond).String())
+				return
 			}
+			a.meetingLog(core.SeverityInfo, "neural engine: models loaded from "+e.Dir+" in "+time.Since(start).Round(time.Millisecond).String())
 		})
 	})
 }
 
 // setMeetingPowerSaving turns power-saving meetings on or off; on with the
-// model installed loads it.
+// chosen model installed loads it.
 func (a *app) setMeetingPowerSaving(on bool) {
 	a.updateSettings(func(s *settings.Settings) { s.Features.Meeting.PowerSaving = on })
-	if !on {
-		a.meetingANE() // drops the engine
-		a.warm = aneWarm{}
-		return
-	}
 	a.warmMeetingANE()
 }
 
-// downloadMeetingANE downloads the Neural Engine's model and its VAD.
-func (a *app) downloadMeetingANE() { a.downloadModel(models.ANECohere) }
-
-// cancelMeetingANE stops that download; what came is kept.
-func (a *app) cancelMeetingANE() { a.cancelModel(models.ANECohere) }
-
-// deleteMeetingANE removes the model from VoxtNew, and its compiled
-// packages.
-func (a *app) deleteMeetingANE() {
-	a.aneMu.Lock()
-	e := a.aneEng
-	a.aneEng = nil
-	a.aneMu.Unlock()
-	if e != nil {
-		e.Close() // its files go
-	}
+// setMeetingANEModel chooses the Neural Engine's model and loads it when it
+// is installed.
+func (a *app) setMeetingANEModel(id string) {
+	a.updateSettings(func(s *settings.Settings) { s.Features.Meeting.PowerSavingModel = id })
 	a.warm = aneWarm{}
-	a.deleteModel(models.ANECohere, fammodels.ThisApp)
-	root := a.aneCompiledRoot()
-	a.async(func() {
-		if err := os.RemoveAll(root); err != nil {
-			a.meetingLog(core.SeverityWarning, "neural engine: "+err.Error())
-		}
-	})
+	a.warmMeetingANE()
 }
 
-// meetingANEInstalled loads the model once its download ends with the
-// switch on (modelsChanged).
+// downloadMeetingANE downloads a Neural Engine model and its VAD.
+func (a *app) downloadMeetingANE(id string) { a.downloadModel(id) }
+
+// cancelMeetingANE stops that download; what came is kept.
+func (a *app) cancelMeetingANE(id string) { a.cancelModel(id) }
+
+// deleteMeetingANE removes a Neural Engine model from VoxtNew; the engine
+// on it stops first.
+func (a *app) deleteMeetingANE(id string) {
+	if id == aneModelID(a.prefs.Features.Meeting) {
+		a.aneMu.Lock()
+		e := a.aneEng
+		a.aneEng = nil
+		a.aneMu.Unlock()
+		if e != nil {
+			e.Close()
+		}
+		a.warm = aneWarm{}
+	}
+	a.deleteModel(id, fammodels.ThisApp)
+}
+
+// meetingANEInstalled loads the chosen model once its download ends with
+// the switch on (modelsChanged).
 func (a *app) meetingANEInstalled(before map[string]models.Status) {
-	if !before[models.ANECohere].Installed && a.modelStatus[models.ANECohere].Installed {
+	id := aneModelID(a.prefs.Features.Meeting)
+	if !before[id].Installed && a.modelStatus[id].Installed {
 		a.warmMeetingANE()
 	}
 }

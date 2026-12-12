@@ -97,9 +97,10 @@ type settingsExperimentalActions interface {
 // powerSavingActions: Power-saving meetings' row (meeting_ane.go).
 type powerSavingActions interface {
 	setMeetingPowerSaving(on bool)
-	downloadMeetingANE()
-	cancelMeetingANE()
-	deleteMeetingANE()
+	setMeetingANEModel(id string)
+	downloadMeetingANE(id string)
+	cancelMeetingANE(id string)
+	deleteMeetingANE(id string)
 }
 
 type keyRecorderActions interface {

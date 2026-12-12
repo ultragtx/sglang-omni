@@ -80,14 +80,14 @@ func TestCatalog(t *testing.T) {
 			t.Errorf("%s is the draft of %d speech models", m.ID, owners[m.ID])
 		}
 	}
-	for _, k := range []Kind{ASR, LLM, VAD} {
+	for _, k := range []Kind{ASR, LLM, VAD, ANE} {
 		if defaults[k] != 1 {
 			t.Errorf("%d defaults of %s", defaults[k], k)
 		}
 	}
 	for _, id := range []string{ASRAccurate, ASRFast, VADSilero, LLMBalanced, LLMFast, LLMTranslate, LLMQwen3, LLMGemma4,
 		ASRQwen6bit, ASRWhisperTurbo, ASRWhisperLarge, ASRWhisperSmall, ASRParakeet, ASRSenseVoice, ASRCohere, ASRNemotron, ASRMoss, AuxWhisperLarge, AuxWhisperSmall,
-		ASRAccurateDraft, ASRFastDraft, ASRMossDraft, ASRWhisperLargeDraft, ANECohere} {
+		ASRAccurateDraft, ASRFastDraft, ASRMossDraft, ASRWhisperLargeDraft, ANECohereNano, ANECohere2B} {
 		if !seen[id] {
 			t.Errorf("%s missing", id)
 		}
@@ -111,7 +111,7 @@ func TestFamilyPins(t *testing.T) {
 	// The drafts are proposed to the family pins table too; until an
 	// actnowkit release lists them, TestOmniPins alone checks their pins.
 	unpinned := []string{ASRQwen6bit, ASRWhisperLarge, ASRWhisperSmall, ASRParakeet, ASRSenseVoice, ASRCohere, ASRNemotron, ASRMoss, AuxWhisperLarge, AuxWhisperSmall,
-		ASRAccurateDraft, ASRFastDraft, ASRMossDraft, ASRWhisperLargeDraft, ANECohere}
+		ASRAccurateDraft, ASRFastDraft, ASRMossDraft, ASRWhisperLargeDraft, ANECohereNano, ANECohere2B}
 	mine := map[string]fammodels.Pin{}
 	for _, p := range fammodels.PinsOfApp("voxtnew") {
 		mine[p.Repo] = p
