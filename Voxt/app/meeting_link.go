@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/sgl-project/sglang-omni/Voxt/internal/asr/ane"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/compose"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/core"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/helper/proto"
@@ -33,7 +32,7 @@ type meetingState struct {
 	meetSummarizing    func(id string) (time.Time, bool) // meetMgr.Summarizing; tests set their own
 	meetingUI          *meetingSettingsUI                // settings_meeting.go
 	meetingDetectState                                   // meeting_detect.go
-	meetANE            *ane.Engine                       // meeting_ane.go: nil unless VOXTNEW_ANE_MODEL is set
+	meetingANEState                                      // meeting_ane.go: power-saving meetings
 	// savedNotice is the meeting "Meeting saved" was last shown for: a
 	// meeting kept from its question says it once, after its final pass.
 	savedNotice string
@@ -44,7 +43,7 @@ func (a *app) openMeetings() {
 		return
 	}
 	dir := filepath.Join(a.dataDir(), "meetings")
-	a.meetANE = a.newMeetingANE()
+	a.findMeetingANE()
 	a.warmMeetingANE()
 	var modelHold local.Holder
 	if h, ok := a.local.(local.Holder); ok {
@@ -299,12 +298,20 @@ func (a *app) noticeMeetingSaved(id string) {
 	a.showNotice(sessionNotice{text: i18n.T("Meeting saved"), action: actionMeeting, entry: id, ok: true})
 }
 
-func (a *app) meetingReprocess(id string) {
+func (a *app) meetingReprocess(id string) { a.reprocessMeeting(id, context.Background()) }
+
+// meetingReprocessQwen recognises meeting id again with the speech model,
+// when meetings use the Neural Engine (meeting_ane.go).
+func (a *app) meetingReprocessQwen(id string) {
+	a.reprocessMeeting(id, context.WithValue(context.Background(), qwenPass{}, true))
+}
+
+func (a *app) reprocessMeeting(id string, parent context.Context) {
 	if a.meetMgr == nil || id == "" {
 		return
 	}
 	a.async(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
+		ctx, cancel := context.WithTimeout(parent, 2*time.Hour)
 		defer cancel()
 		if err := a.meetMgr.Reprocess(ctx, id); err != nil {
 			a.post(func() {

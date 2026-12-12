@@ -54,7 +54,7 @@ func (a *app) meetingMTDInstalled() bool {
 // meeting to end, so the summary came about a minute later, and
 // recognition made more errors.
 func (a *app) meetingMTDReady() bool {
-	if a.meetANE != nil || !a.prefs.Features.Meeting.Speakers || !a.meetingMTDInstalled() {
+	if a.meetingANE() != nil || !a.prefs.Features.Meeting.Speakers || !a.meetingMTDInstalled() {
 		return false
 	}
 	// MTD knows only zh and en: a meeting in another language keeps the
@@ -118,7 +118,7 @@ func (a *app) meetingLang() string {
 }
 
 func (a *app) meetingTrackASR(ctx context.Context, src meeting.Source) (meeting.TrackASR, error) {
-	if e := a.meetANE; e != nil {
+	if e := a.meetingANE(); e != nil && ctx.Value(qwenPass{}) == nil {
 		return a.meetingANEASR(e), nil
 	}
 	id := strings.TrimSpace(a.prefs.Features.Meeting.ASR)

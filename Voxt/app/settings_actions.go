@@ -91,6 +91,15 @@ type settingsExperimentalActions interface {
 	openShortcutFeature(path string)
 	setSessionKeys(slot int, keys string)
 	setSessionsOn(on bool)
+	powerSavingActions
+}
+
+// powerSavingActions: Power-saving meetings' row (meeting_ane.go).
+type powerSavingActions interface {
+	setMeetingPowerSaving(on bool)
+	downloadMeetingANE()
+	cancelMeetingANE()
+	deleteMeetingANE()
 }
 
 type keyRecorderActions interface {

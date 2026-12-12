@@ -2,6 +2,16 @@
 
 All notable changes to Voxt. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each version's section is its release notes: English first, then the same in Chinese under `### 中文`, with `####` headings below it (docs/release.md §2.1).
 
+## [Unreleased]
+
+### Added
+- **Power-saving meetings** (experimental, Settings → Experimental → Power-saving meetings): meetings are recognised on the Neural Engine with Cohere Transcribe 2 (a 2.3 GB download) instead of the speech model on the GPU, live and after the meeting; speaker labels and the dictionary are not used, and Transcribe again with Qwen in a meeting's ••• menu recognises it again with the speech model.
+
+### 中文
+
+#### 新增
+- **省电会议模式**（实验功能，设置 → 实验功能 → 省电会议模式）：会议改在神经网络引擎上用 Cohere Transcribe 2 识别（需下载 2.3 GB），不再在 GPU 上跑语音识别模型，开会时和会后都是；不区分说话人、不用词典，会议 ••• 菜单里的“用 Qwen 重新识别”可以用语音识别模型再识别一遍。
+
 ## [2.2.0] - 2026-12-09
 
 ### Added

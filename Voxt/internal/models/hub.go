@@ -15,7 +15,7 @@ import (
 // role).
 func (k Kind) Role() string {
 	switch k {
-	case ASR:
+	case ASR, ANE:
 		return fammodels.RoleASR
 	case LLM:
 		return fammodels.RoleLLM

@@ -3,13 +3,14 @@ package main
 import (
 	"github.com/sgl-project/sglang-omni/Voxt/internal/hotkey"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/i18n"
+	"github.com/sgl-project/sglang-omni/Voxt/internal/models"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/settings"
 )
 
 func (a *app) experimentalSettingsModel() settingsExperimentalViewState {
 	return buildSettingsExperimentalViewState(i18n.CurrentTranslator(), settingsExperimentalStateInput{
 		Features: a.prefs.Features, HelperRecordsKeys: a.helperRecordsKeys(), KeepHistory: a.prefs.Privacy.KeepHistory,
-		Tuning: a.prefs.Tuning,
+		Tuning: a.prefs.Tuning, ANEStatus: a.modelStatus[models.ANECohere], ANEWarm: a.warm, ANEBin: a.aneBinFound(),
 	})
 }
 

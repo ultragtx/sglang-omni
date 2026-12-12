@@ -47,7 +47,7 @@ func (host *meetingDemoHost) resetSettingsDemo(fixture meetingDemoFixture) {
 			host.settingsForm.strictShortcuts, host.settingsForm.returnFinishes = shortcuts.StrictShortcuts, shortcuts.ReturnFinishes
 		}
 		if experimental := state.Experimental; experimental != nil {
-			host.settingsForm.sessionsOn = experimental.SessionsOn
+			host.settingsForm.sessionsOn, host.settingsForm.powerSaving = experimental.SessionsOn, experimental.PowerSaving.On
 		}
 		if overlay := state.Overlay; overlay != nil {
 			host.settingsForm.ovStyle = overlayForm{
@@ -169,6 +169,12 @@ func (host *meetingDemoHost) setSessionKeys(slot int, keys string) {
 }
 
 func (host *meetingDemoHost) setSessionsOn(on bool) { host.record("setSessionsOn %t", on) }
+func (host *meetingDemoHost) setMeetingPowerSaving(on bool) {
+	host.record("setMeetingPowerSaving %t", on)
+}
+func (host *meetingDemoHost) downloadMeetingANE() { host.record("downloadMeetingANE") }
+func (host *meetingDemoHost) cancelMeetingANE()   { host.record("cancelMeetingANE") }
+func (host *meetingDemoHost) deleteMeetingANE()   { host.record("deleteMeetingANE") }
 func (host *meetingDemoHost) setTuning(key string, value float64, on bool, choice string) {
 	host.record("setTuning %s %v %t %q", key, value, on, choice)
 }

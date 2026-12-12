@@ -245,7 +245,7 @@ func (a *app) omniMeetingHold() (release func()) {
 		return func() {}
 	}
 	var targets []omni.HoldTarget
-	if a.meetANE == nil {
+	if a.meetingANE() == nil {
 		t, ok := a.omniMeetingASR()
 		if !ok {
 			return func() {}

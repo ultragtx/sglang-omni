@@ -196,3 +196,7 @@ Tuning the speech pieces, the clean-up and the meeting correction	L	TestSummaryT
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestSummaryDropsRepeatedTodos	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestSummaryLengthFollowsTheMeeting	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestSummaryWindowsWriteShort	none
+Power-saving meetings on the Neural Engine	L	TestMeetingANESetup	none
+Power-saving meetings on the Neural Engine	L	TestPowerSavingRow	none
+Power-saving meetings on the Neural Engine	L	TestMeetingDetailOffersQwen	none
+Power-saving meetings on the Neural Engine	M	TestEvalANE	The download, Core ML's first compile and a real meeting's captions are checked by hand on a Mac

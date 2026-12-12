@@ -458,5 +458,12 @@
   "Minutes per part while recording": "录音时每段分钟数",
   "How much of the meeting each request carries with Summary while recording.": "开着“录音时总结”时，每次请求带多长的会议。",
   "Fewer requests while you record; more is left for after the meeting ends.": "录音时请求更少；会议结束后剩下的更多。",
-  "Less is left for after the meeting ends; more requests, and the summary comes in smaller pieces.": "会议结束后剩下的更少；请求更多，摘要切得更碎。"
+  "Less is left for after the meeting ends; more requests, and the summary comes in smaller pieces.": "会议结束后剩下的更少；请求更多，摘要切得更碎。",
+  "Power-saving meetings (experimental)": "省电会议模式（实验功能）",
+  "Meetings are recognised on the Neural Engine with Cohere Transcribe 2 instead of the speech model on the GPU, which uses less power. Speaker labels and the dictionary are not used, and recognition makes more errors on names and terms; Transcribe again with Qwen in a meeting's ••• menu recognises it again with the speech model.": "会议改在神经网络引擎（NPU）上用 Cohere Transcribe 2 识别，不再在 GPU 上跑语音识别模型，更省电。这个模式不区分说话人，也不用词典，人名和术语更容易认错；在会议的 ••• 菜单里选“用 Qwen 重新识别”，可以用语音识别模型再识别一遍。",
+  "This build cannot run models on the Neural Engine; meetings use the speech model.": "这个版本不能在神经网络引擎上运行模型，会议仍用语音识别模型。",
+  "Preparing the model for the Neural Engine… The first time after a download takes a few minutes.": "正在为神经网络引擎准备模型… 下载后第一次需要几分钟。",
+  "The Neural Engine could not load the model; meetings use the speech model: %s": "神经网络引擎没能加载模型，会议仍用语音识别模型：%s",
+  "Meetings are recognised on the Neural Engine.": "会议在神经网络引擎上识别。",
+  "Delete model": "删除模型"
 }
