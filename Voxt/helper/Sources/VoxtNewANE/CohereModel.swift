@@ -34,7 +34,9 @@ final class CohereModel: ANEEngine {
             case .load(let url):
                 return try MLModel(contentsOf: url, configuration: cfg)
             case .compile(let package, let into):
-                let made = try MLModel.compileModel(at: package)
+                let staging = into.deletingLastPathComponent().appendingPathComponent(".staging")
+                defer { try? fm.removeItem(at: staging) } // clones of the package, compiled
+                let made = try MLModel.compileModel(at: try ModelPath.stage(package, in: staging))
                 try fm.createDirectory(at: into.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try fm.moveItem(at: made, to: into)
                 return try MLModel(contentsOf: into, configuration: cfg)

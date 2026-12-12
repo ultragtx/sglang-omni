@@ -23,6 +23,25 @@ final class ModelPathTests: XCTestCase {
         XCTAssertNil(resolve([], compiled: compiled))
     }
 
+    /// The model library's packages link their files to blobs; the stage holds files.
+    func testStageCopiesLinkedFiles() throws {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: tmp) }
+        let blob = tmp.appendingPathComponent("blobs/abc")
+        try fm.createDirectory(at: blob.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("weights".utf8).write(to: blob)
+        let package = tmp.appendingPathComponent("snapshot/decoder.mlpackage")
+        let weights = package.appendingPathComponent("Data/com.apple.CoreML/weights/weight.bin")
+        try fm.createDirectory(at: weights.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: weights, withDestinationURL: blob)
+        let staged = try ModelPath.stage(package, in: tmp.appendingPathComponent("staging"))
+        let copy = staged.appendingPathComponent("Data/com.apple.CoreML/weights/weight.bin")
+        XCTAssertEqual(staged.lastPathComponent, "decoder.mlpackage")
+        XCTAssertEqual(try fm.attributesOfItem(atPath: copy.path)[.type] as? FileAttributeType, .typeRegular)
+        XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), "weights")
+    }
+
     func testNamesDropTheExtensions() {
         XCTAssertEqual(ModelPath.names(["vocab.json", "encoder_1200_p0of6.mlpackage", "decoder_q1.mlmodelc", ".DS_Store"]),
                        ["encoder_1200_p0of6", "decoder_q1"])
